@@ -1,0 +1,2 @@
+{"id":"/attendance/","name":"الغياب - فرقة 1","short_name":"الغياب","lang":"ar","dir":"rtl","start_url":"/attendance/?admin=1","scope":"/attendance/","display":"standalone","background_color":"#07121f","theme_color":"#07121f",
+"icons":[{"src":"attendance-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"attendance-icon-180.png","sizes":"180x180","type":"image/png","purpose":"any"}]}
