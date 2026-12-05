@@ -116,7 +116,10 @@ function askPass(msg) {
     ok.addEventListener('click', onOk); inp.addEventListener('keydown', onKey);
   });
 }
-async function api(body, ms = 40000, retried = false) {
+async function api(body, ms = 40000, retried = false, lockTries = 0) {
+  const did = getDeviceId();
+  if (!did) throw new Error('no_device');
+  if (!body.deviceId) body = { ...body, deviceId: did };
   if (isAdminMode) { const k = getAdminKey(); if (k) body = { ...body, adminKey: k }; }
   try { if (!window.__UA && window.__UA_P) await window.__UA_P; if (window.__UA && !body.ua) body = { ...body, ua: window.__UA }; } catch {}
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
@@ -124,7 +127,11 @@ async function api(body, ms = 40000, retried = false) {
     const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
     const j = await r.json();
     if (!j.ok) {
-      if (j.error === 'device_locked') { try { showToast('مش مسموح بالدخول من الجهاز ده', 'error'); } catch {} }
+      if (j.error === 'device_locked') {
+        /* الجهاز لسه مش متحدد؟ نستنى ونعيد قبل ما نعرض رسالة القفل */
+        if (lockTries < 2) { clearTimeout(t); await sleep(1200 * (lockTries + 1)); return api(body, ms, retried, lockTries + 1); }
+        try { showToast('مش مسموح بالدخول من الجهاز ده', 'error'); } catch {}
+      }
       if (j.error === 'unauthorized' && isAdminMode && (retried || 0) < 3) {
         const k = await askPass(retried ? 'كلمة السر غلط، حاول تاني' : '');
         if (k) { try { localStorage.setItem('att_admin_key', k.trim()); } catch {} clearTimeout(t); return api(body, ms, (retried || 0) + 1); }
@@ -177,13 +184,16 @@ function studentUrl(id) { const u = new URL(baseUrl()); u.searchParams.set('sid'
 const lockKey = sid => `att_locked_${appId}_${sid}`;
 function getSaved(sid) { try { const r = localStorage.getItem(lockKey(sid)); return r ? JSON.parse(r) : null; } catch { return null; } }
 function saveReg(sid, d) { try { localStorage.setItem(lockKey(sid), JSON.stringify(d)); } catch {} }
+let __DEVICE_ID = null;
 function getDeviceId() {
+  if (__DEVICE_ID) return __DEVICE_ID;
   let id = null;
   try { id = localStorage.getItem('att_device_id'); } catch {}
   if (!id) { const m = document.cookie.match(/(?:^|; )att_device_id=([^;]+)/); if (m) id = m[1]; }
   if (!id) id = 'd_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   try { localStorage.setItem('att_device_id', id); } catch {}
   document.cookie = 'att_device_id=' + id + ';max-age=31536000;path=/;SameSite=Lax';
+  __DEVICE_ID = id;
   return id;
 }
 
