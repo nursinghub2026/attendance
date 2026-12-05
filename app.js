@@ -178,6 +178,19 @@ function getDeviceId() {
   return id;
 }
 
+/* اسم الجهاز (نظام/موديل) — للموديل الحقيقي بنستخدم userAgentData، ومعاه fallback للـuserAgent */
+async function getUA() {
+  try {
+    const d = navigator.userAgentData;
+    if (d && d.getHighEntropyValues) {
+      const h = await d.getHighEntropyValues(['platform', 'model', 'platformVersion']);
+      const s = [h.platform, h.model, h.platformVersion].filter(Boolean).join(' ');
+      if (s) return s.slice(0, 80);
+    }
+  } catch {}
+  return String(navigator.userAgent || '').slice(0, 80);
+}
+
 function showToast(message, type = 'success') {
   const colors = { success: 'bg-ink-900 border-gold-500', error: 'bg-rose-700 border-rose-300', info: 'bg-ink-800 border-gold-300' };
   const t = document.createElement('div');
@@ -1258,7 +1271,7 @@ bootstrapApp();
     if (sessionStorage.getItem('att_v_logged')) return;
     sessionStorage.setItem('att_v_logged', '1');
     const wq = new URLSearchParams(location.search).get('w') || '';
-    api({ action: 'visit', page: isAdminMode ? 'admin' : 'student', dev: getDeviceId(), sid: requestedSessionId || '', who: wq }, 15000).catch(() => {});
+    getUA().then(ua => api({ action: 'visit', page: isAdminMode ? 'admin' : 'student', dev: getDeviceId(), ua, sid: requestedSessionId || '', who: wq }, 15000)).catch(() => {});
   } catch (e) {}
 })();
 
