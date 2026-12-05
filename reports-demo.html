@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta name="robots" content="noindex, nofollow" />
+<title>تجربة تقارير الحضور - فرقة 1</title>
+<link rel="icon" type="image/png" sizes="64x64" href="attendance-icon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>window.fetch = function(){ return Promise.reject(new Error('demo: no network')); };</script>
+<script>
+tailwind.config = { theme: { extend: {
+  fontFamily: { sans: ['Cairo', 'sans-serif'] },
+  colors: {
+    ink: { 950:'#07121f', 900:'#0b1b2e', 800:'#10263f', 700:'#183a5e' },
+    gold: { 200:'#efdfb8', 300:'#e2c88f', 400:'#d4b06f', 500:'#c9a45c', 600:'#a98542' }
+  }
+} } }
+</script>
+<style type="text/tailwindcss">
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition active:scale-95; }
+  .btn-g { @apply btn bg-slate-100 hover:bg-slate-200 text-ink-800; }
+  .btn-p { @apply btn text-white bg-gradient-to-l from-ink-900 to-ink-700 hover:opacity-95 shadow-md; }
+  .btn-gold { @apply btn text-ink-950 bg-gradient-to-l from-gold-400 to-gold-300 hover:opacity-95 shadow-md; }
+  .btn-out { @apply btn bg-white border border-slate-200 hover:border-gold-500 text-ink-800; }
+  .card { @apply bg-white rounded-[28px] shadow-[0_20px_60px_-15px_rgba(7,18,31,.18)] border border-slate-100; }
+  .chip { @apply inline-flex items-center gap-2 bg-white/10 ring-1 ring-gold-400/40 rounded-full px-4 py-1.5 text-xs font-bold text-gold-200 backdrop-blur; }
+  .inp { @apply w-full px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-gold-500 focus:ring-4 focus:ring-gold-500/20 outline-none font-semibold text-ink-900 transition; min-height: 48px; }
+  .seg { @apply flex-1 py-2.5 rounded-xl text-xs font-extrabold border border-slate-200 bg-white text-ink-800 transition; }
+  .seg-on { @apply bg-ink-900 text-gold-300 border-ink-900; }
+}
+</style>
+<style>
+body{font-family:'Cairo',sans-serif;background:#f4f1ea;color:#0b1b2e;-webkit-tap-highlight-color:transparent}
+.font-display{font-family:'Amiri','Cairo',serif}
+.hero{position:relative;overflow:hidden;color:#fff;
+  background:radial-gradient(circle at 15% 0%,rgba(201,164,92,.28),transparent 45%),radial-gradient(circle at 95% 100%,rgba(90,150,210,.22),transparent 50%),linear-gradient(160deg,#050d17,#0f2a47 60%,#163a5f)}
+.hero::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 1px,transparent 1px 16px);pointer-events:none}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#c9a45c,transparent)}
+.divider{display:flex;align-items:center;gap:10px;justify-content:center;margin:10px auto 0;max-width:200px}
+.divider i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#c9a45c)}
+.divider i:last-child{transform:scaleX(-1)}
+.divider b{width:7px;height:7px;transform:rotate(45deg);background:#c9a45c}
+.goldbar{height:5px;background:linear-gradient(90deg,#a98542,#efdfb8,#a98542,#efdfb8,#a98542);background-size:200% 100%;animation:shine 6s linear infinite}
+@keyframes shine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.safe-b{padding-bottom:max(.75rem,env(safe-area-inset-bottom))}
+.bar{height:8px;border-radius:99px;background:#eef2f7;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#a98542,#e2c88f)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:3px 10px;border-radius:99px}
+.b-open{background:#dcfce7;color:#15803d}
+.b-closed{background:#eef2f7;color:#64748b}
+.tab{flex:1;padding:11px 6px;font-size:13px;font-weight:800;border-radius:16px;color:#10263f}
+.tab.on{background:#0b1b2e;color:#e2c88f}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid #f1f5f9;cursor:pointer}
+.srow:hover{background:#f8fafc}
+.ok{width:28px;height:28px;border-radius:99px;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.no{width:28px;height:28px;border-radius:99px;background:#f43f5e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.mono{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body class="min-h-screen" style="padding-bottom:46px">
+
+<header class="hero px-5 pt-7 pb-9">
+  <div class="max-w-3xl mx-auto flex items-start justify-between gap-3">
+    <div>
+      <span class="chip">فرقة 1 · تقارير</span>
+      <h1 class="font-display text-3xl mt-3 leading-tight">تقارير الحضور</h1>
+      <p class="text-xs text-white/70 font-semibold mt-1.5">قراءة فقط على البيانات · إضافة سجل حضور يدوي مسموحة فقط</p>
+    </div>
+    <a href="index.html?admin=1" class="btn-out shrink-0 !py-2 !px-3 !text-xs">رجوع</a>
+  </div>
+  <div class="max-w-3xl mx-auto"><div class="divider"><i></i><b></b><i></i></div></div>
+</header>
+
+<div class="goldbar"></div>
+
+<main class="max-w-3xl mx-auto px-4 -mt-5 pb-16 space-y-4">
+
+  <div id="banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold p-3 leading-6"></div>
+
+  <nav class="flex gap-2 bg-white rounded-2xl p-1.5 shadow-sm border border-slate-100">
+    <button class="tab on" data-tab="overview">نظرة عامة</button>
+    <button class="tab" data-tab="lectures">المحاضرات</button>
+  </nav>
+
+  <!-- نظرة عامة -->
+  <section id="tab-overview" class="space-y-4">
+    <div id="kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+    <div class="card p-4">
+      <h2 class="font-display text-lg mb-3">ملخص يومي</h2>
+      <div id="days" class="space-y-2"></div>
+    </div>
+    <div class="card p-4">
+      <h2 class="font-display text-lg">دخلوا بعد ما التسجيل وقف</h2>
+      <p class="text-[11px] font-semibold text-slate-500 mt-1 mb-3 leading-5">تقديري: السجل مش بيسجل لحظة قفل اللينك، فبنعتبرهم اللي دخلوا بعد آخر تسجيل والمحاضرة مقفولة دلوقتي.</p>
+      <div id="afterstop" class="space-y-2"></div>
+    </div>
+    <div class="card p-4">
+      <h2 class="font-display text-lg">محاولات تسجيل مرفوضة</h2>
+      <div id="rejected" class="mt-2"></div>
+    </div>
+  </section>
+
+  <!-- المحاضرات -->
+  <section id="tab-lectures" class="space-y-4 hidden">
+    <div class="card p-3 space-y-2">
+      <input id="lq" class="inp" type="search" placeholder="ابحث باسم المحاضرة أو الدكتور...">
+      <div class="flex gap-2">
+        <button class="seg seg-on" data-lf="all">الكل</button>
+        <button class="seg" data-lf="open">مفتوح</button>
+        <button class="seg" data-lf="closed">مقفول</button>
+      </div>
+    </div>
+    <div id="lectures" class="space-y-4"></div>
+  </section>
+
+  <p class="text-center text-[11px] font-semibold text-slate-400 leading-6 pt-2">
+    التقارير دي بتقرأ من سجلات الحضور والزيارات على طول، ومبتعدّلش ولا بتحذف أي تسجيل.
+  </p>
+</main>
+
+
+<div id="sheet" class="hidden fixed inset-0 z-50 bg-ink-950/60 backdrop-blur-md flex items-end sm:items-center justify-center">
+  <div class="bg-white w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[86vh] flex flex-col border-t-2 border-gold-500">
+    <div class="p-4 border-b border-slate-100 flex items-start justify-between gap-2">
+      <div class="min-w-0"><h3 id="sh-title" class="font-display text-lg leading-6"></h3><p id="sh-sub" class="text-[11px] font-bold text-slate-500 mt-1 leading-5"></p></div>
+      <button id="sh-close" class="btn-g !py-1.5 !px-3 !text-xs shrink-0">إغلاق</button>
+    </div>
+    <div id="sh-body" class="p-3 overflow-y-auto space-y-2"></div>
+  </div>
+</div>
+
+<div id="modal" class="hidden fixed inset-0 z-50 bg-ink-950/60 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4">
+  <div class="bg-white w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] shadow-2xl p-5 border-t-2 border-gold-500">
+    <h3 class="font-display text-lg mb-2" id="m-title"></h3>
+    <div class="text-sm font-semibold text-slate-600 leading-7" id="m-body"></div>
+    <div class="flex gap-2 mt-4">
+      <button id="m-ok" class="btn-gold flex-1">أيوه، سجّل</button>
+      <button id="m-no" class="btn-g flex-1">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbx1otQoRprzJfcsQwu50E82sKwsquIXY8Ec3Te8zERcNJy2ZpyABYyTWyts2HFEDndg/exec';
+const SNAPSHOT = {"generatedAt": "2026-12-05T22:00:00", "rosterTotal": 40, "visitsSince": "2026-12-05", "today": "2026-12-05", "kpi": {"sessionsToday": 2, "registeredToday": 61, "openedToday": 77, "openedNotRegisteredToday": 11, "afterStopToday": 4, "openNow": 1}, "sessions": [{"id": "demo_00", "name": "تشريح", "date": "السبت 5/12/2026", "doctor": "إيمان السعيد", "open": true, "day": "2026-12-05", "registered": 33, "rosterTotal": 40, "pct": 82, "devicesOpened": 39, "devicesRegistered": 33, "openedNotRegistered": 5, "lastReg": "7:15 م", "lastVisit": "9:32 م", "firstVisit": "5:01 م", "afterStop": 3, "notReg": [{"dev": "demo_dev_multi0", "names": ["طارق سامي سليمان", "طارق سامي منصور", "خالد السيد سليمان"], "n": 3, "first": "5:22 م", "last": "5:22 م", "visits": 1}, {"dev": "demo_dev_0000", "names": ["منى رمضان سليمان"], "n": 1, "first": "5:00 م", "last": "7:00 م", "visits": 1}, {"dev": "demo_dev_0001", "names": ["محمود علي البدري"], "n": 1, "first": "6:07 م", "last": "8:11 م", "visits": 2}, {"dev": "demo_dev_0002", "names": ["طارق علي قنديل"], "n": 1, "first": "7:14 م", "last": "7:22 م", "visits": 2}, {"dev": "demo_dev_0003", "names": ["دينا السيد الطحاوي"], "n": 1, "first": "5:21 م", "last": "8:33 م", "visits": 2}]}, {"id": "demo_01", "name": "طرق تنمية ذاتية", "date": "الجمعة 4/12/2026", "doctor": "زينب عيد", "open": false, "day": "2026-12-04", "registered": 28, "rosterTotal": 40, "pct": 70, "devicesOpened": 32, "devicesRegistered": 28, "openedNotRegistered": 3, "lastReg": "7:15 م", "lastVisit": "9:32 م", "firstVisit": "5:01 م", "afterStop": 2, "notReg": [{"dev": "demo_dev_0100", "names": ["زياد سامي الشريف"], "n": 1, "first": "5:00 م", "last": "7:00 م", "visits": 1}, {"dev": "demo_dev_0101", "names": ["سارة فتحي العشري"], "n": 1, "first": "6:07 م", "last": "8:11 م", "visits": 1}, {"dev": "demo_dev_0102", "names": ["رنا علي منصور"], "n": 1, "first": "7:14 م", "last": "7:22 م", "visits": 2}]}, {"id": "demo_02", "name": "علم الجودة", "date": "الأحد 29/11/2026", "doctor": "أميرة مصطفى", "open": false, "day": "2026-11-29", "registered": 29, "rosterTotal": 40, "pct": 72, "devicesOpened": 43, "devicesRegistered": 29, "openedNotRegistered": 5, "lastReg": "7:15 م", "lastVisit": "9:32 م", "firstVisit": "5:01 م", "afterStop": 0, "notReg": [{"dev": "demo_dev_0200", "names": ["زياد علي سليمان"], "n": 1, "first": "5:00 م", "last": "7:00 م", "visits": 1}, {"dev": "demo_dev_0201", "names": ["دينا السيد الطحاوي"], "n": 1, "first": "6:07 م", "last": "8:11 م", "visits": 2}, {"dev": "demo_dev_0202", "names": ["زياد أحمد الطحاوي"], "n": 1, "first": "7:14 م", "last": "7:22 م", "visits": 2}, {"dev": "demo_dev_0203", "names": ["محمود أحمد سليمان"], "n": 1, "first": "5:21 م", "last": "8:33 م", "visits": 2}, {"dev": "demo_dev_0204", "names": ["خالد السيد سليمان"], "n": 1, "first": "6:28 م", "last": "7:44 م", "visits": 2}]}, {"id": "demo_03", "name": "أساسيات عملي", "date": "الخميس 26/11/2026", "doctor": "روفان ثروت", "open": false, "day": "2026-11-26", "registered": 25, "rosterTotal": 40, "pct": 62, "devicesOpened": 29, "devicesRegistered": 25, "openedNotRegistered": 5, "lastReg": "7:15 م", "lastVisit": "9:32 م", "firstVisit": "5:01 م", "afterStop": 4, "notReg": [{"dev": "demo_dev_0300", "names": ["محمود سامي الطحاوي"], "n": 1, "first": "5:00 م", "last": "7:00 م", "visits": 1}, {"dev": "demo_dev_0301", "names": ["منى رمضان البدري"], "n": 1, "first": "6:07 م", "last": "8:11 م", "visits": 1}, {"dev": "demo_dev_0302", "names": ["هبة سامي العشري"], "n": 1, "first": "7:14 م", "last": "7:22 م", "visits": 1}, {"dev": "demo_dev_0303", "names": ["مريم حسن شلبي"], "n": 1, "first": "5:21 م", "last": "8:33 م", "visits": 1}, {"dev": "demo_dev_0304", "names": ["زياد أحمد الطحاوي"], "n": 1, "first": "6:28 م", "last": "7:44 م", "visits": 1}]}, {"id": "demo_04", "name": "مهارات التواصل", "date": "الجمعة 20/11/2026", "doctor": "سمر عطية", "open": false, "day": "2026-11-20", "registered": 33, "rosterTotal": 40, "pct": 82, "devicesOpened": 38, "devicesRegistered": 33, "openedNotRegistered": 5, "lastReg": "7:15 م", "lastVisit": "9:32 م", "firstVisit": "5:01 م", "afterStop": 2, "notReg": [{"dev": "demo_dev_0400", "names": ["جنى أحمد منصور"], "n": 1, "first": "5:00 م", "last": "7:00 م", "visits": 2}, {"dev": "demo_dev_0401", "names": ["سلمى فتحي البدري"], "n": 1, "first": "6:07 م", "last": "8:11 م", "visits": 1}, {"dev": "demo_dev_0402", "names": ["مريم إبراهيم الطحاوي"], "n": 1, "first": "7:14 م", "last": "7:22 م", "visits": 1}, {"dev": "demo_dev_0403", "names": ["زياد سامي الشريف"], "n": 1, "first": "5:21 م", "last": "8:33 م", "visits": 1}, {"dev": "demo_dev_0404", "names": ["محمود رمضان منصور"], "n": 1, "first": "6:28 م", "last": "7:44 م", "visits": 1}]}, {"id": "demo_05", "name": "أخلاقيات المهنة والتشريعات", "date": "الثلاثاء 17/11/2026", "doctor": "ناهد حافظ", "open": false, "day": "2026-11-17", "registered": 22, "rosterTotal": 40, "pct": 55, "devicesOpened": 26, "devicesRegistered": 22, "openedNotRegistered": 5, "lastReg": "7:15 م", "lastVisit": "9:32 م", "firstVisit": "5:01 م", "afterStop": 0, "notReg": [{"dev": "demo_dev_multi5", "names": ["رنا محمد الشريف", "سارة سامي الديب"], "n": 2, "first": "5:22 م", "last": "5:22 م", "visits": 1}, {"dev": "demo_dev_0500", "names": ["رنا علي منصور"], "n": 1, "first": "5:00 م", "last": "7:00 م", "visits": 2}, {"dev": "demo_dev_0501", "names": ["عمر فتحي الطحاوي"], "n": 1, "first": "6:07 م", "last": "8:11 م", "visits": 1}, {"dev": "demo_dev_0502", "names": ["طارق سامي سليمان"], "n": 1, "first": "7:14 م", "last": "7:22 م", "visits": 2}, {"dev": "demo_dev_0503", "names": ["خالد السيد سليمان"], "n": 1, "first": "5:21 م", "last": "8:33 م", "visits": 1}]}, {"id": "demo_06", "name": "أساسيات نظري", "date": "السبت 5/12/2026", "doctor": "محمد عمر", "open": false, "day": "2026-12-05", "registered": 28, "rosterTotal": 40, "pct": 70, "devicesOpened": 38, "devicesRegistered": 28, "openedNotRegistered": 6, "lastReg": "7:15 م", "lastVisit": "9:32 م", "firstVisit": "5:01 م", "afterStop": 1, "notReg": [{"dev": "demo_dev_0600", "names": ["محمود سامي الطحاوي"], "n": 1, "first": "5:00 م", "last": "7:00 م", "visits": 1}, {"dev": "demo_dev_0601", "names": ["هبة سامي العشري"], "n": 1, "first": "6:07 م", "last": "8:11 م", "visits": 2}, {"dev": "demo_dev_0602", "names": ["سارة سامي الديب"], "n": 1, "first": "7:14 م", "last": "7:22 م", "visits": 2}, {"dev": "demo_dev_0603", "names": ["جنى أحمد منصور"], "n": 1, "first": "5:21 م", "last": "8:33 م", "visits": 1}, {"dev": "demo_dev_0604", "names": ["طارق سامي منصور"], "n": 1, "first": "6:28 م", "last": "7:44 م", "visits": 2}, {"dev": "demo_dev_0605", "names": ["سلمى إبراهيم الشريف"], "n": 1, "first": "7:35 م", "last": "8:55 م", "visits": 1}]}, {"id": "demo_07", "name": "علم الأدوية", "date": "الجمعة 4/12/2026", "doctor": "منى عبد الرحمن", "open": false, "day": "2026-12-04", "registered": 28, "rosterTotal": 40, "pct": 70, "devicesOpened": 32, "devicesRegistered": 28, "openedNotRegistered": 5, "lastReg": "7:15 م", "lastVisit": "9:32 م", "firstVisit": "5:01 م", "afterStop": 1, "notReg": [{"dev": "demo_dev_0700", "names": ["طارق سامي سليمان"], "n": 1, "first": "5:00 م", "last": "7:00 م", "visits": 1}, {"dev": "demo_dev_0701", "names": ["منى رمضان البدري"], "n": 1, "first": "6:07 م", "last": "8:11 م", "visits": 1}, {"dev": "demo_dev_0702", "names": ["منى رمضان سليمان"], "n": 1, "first": "7:14 م", "last": "7:22 م", "visits": 1}, {"dev": "demo_dev_0703", "names": ["سارة حسن البدري"], "n": 1, "first": "5:21 م", "last": "8:33 م", "visits": 1}, {"dev": "demo_dev_0704", "names": ["رنا علي منصور"], "n": 1, "first": "6:28 م", "last": "7:44 م", "visits": 2}]}], "afterStop": [{"time": "2026-12-05T19:13:00", "fmt": "9:39 م", "session": "أساسيات عملي", "date": "الخميس 26/11/2026", "dev": "demo_dev_a0312", "day": "2026-11-26", "names": ["سارة سامي الديب"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:12:00", "fmt": "8:26 م", "session": "تشريح", "date": "السبت 5/12/2026", "dev": "demo_dev_a025", "day": "2026-12-05", "names": ["مريم حسن شلبي"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:12:00", "fmt": "8:26 م", "session": "أساسيات عملي", "date": "الخميس 26/11/2026", "dev": "demo_dev_a0212", "day": "2026-11-26", "names": ["دينا عبد الله فهمي"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:11:00", "fmt": "9:13 م", "session": "تشريح", "date": "السبت 5/12/2026", "dev": "demo_dev_a015", "day": "2026-12-05", "names": ["منى رمضان سليمان"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:11:00", "fmt": "9:13 م", "session": "طرق تنمية ذاتية", "date": "الجمعة 4/12/2026", "dev": "demo_dev_a0115", "day": "2026-12-04", "names": ["محمود علي البدري"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:11:00", "fmt": "9:13 م", "session": "أساسيات عملي", "date": "الخميس 26/11/2026", "dev": "demo_dev_a0112", "day": "2026-11-26", "names": ["زياد أحمد الطحاوي"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:11:00", "fmt": "9:13 م", "session": "مهارات التواصل", "date": "الجمعة 20/11/2026", "dev": "demo_dev_a0114", "day": "2026-11-20", "names": ["رنا علي منصور"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:10:00", "fmt": "8:00 م", "session": "تشريح", "date": "السبت 5/12/2026", "dev": "demo_dev_a005", "day": "2026-12-05", "names": ["ملك عبد الله العشري"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:10:00", "fmt": "8:00 م", "session": "طرق تنمية ذاتية", "date": "الجمعة 4/12/2026", "dev": "demo_dev_a0015", "day": "2026-12-04", "names": ["سلمى فتحي البدري"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:10:00", "fmt": "8:00 م", "session": "أساسيات عملي", "date": "الخميس 26/11/2026", "dev": "demo_dev_a0012", "day": "2026-11-26", "names": ["نور سامي الطحاوي"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:10:00", "fmt": "8:00 م", "session": "مهارات التواصل", "date": "الجمعة 20/11/2026", "dev": "demo_dev_a0014", "day": "2026-11-20", "names": ["دينا السيد الطحاوي"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:10:00", "fmt": "8:00 م", "session": "أساسيات نظري", "date": "السبت 5/12/2026", "dev": "demo_dev_a0012", "day": "2026-12-05", "names": ["جنى السيد قنديل"], "n": 1, "visits": 1}, {"time": "2026-12-05T19:10:00", "fmt": "8:00 م", "session": "علم الأدوية", "date": "الجمعة 4/12/2026", "dev": "demo_dev_a0011", "day": "2026-12-04", "names": ["هبة سامي العشري"], "n": 1, "visits": 1}], "afterStopTotal": 13, "days": [{"date": "2026-12-05", "label": "السبت 5/12/2026", "sessions": 2, "registered": 61, "pct": 76}, {"date": "2026-12-04", "label": "الجمعة 4/12/2026", "sessions": 2, "registered": 56, "pct": 70}, {"date": "2026-11-29", "label": "الأحد 29/11/2026", "sessions": 1, "registered": 29, "pct": 72}, {"date": "2026-11-26", "label": "الخميس 26/11/2026", "sessions": 1, "registered": 25, "pct": 62}, {"date": "2026-11-20", "label": "الجمعة 20/11/2026", "sessions": 1, "registered": 33, "pct": 82}, {"date": "2026-11-17", "label": "الثلاثاء 17/11/2026", "sessions": 1, "registered": 22, "pct": 55}], "rejected": {"available": false}, "students": [{"name": "خالد السيد سليمان", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_06", "demo_07"]}, {"name": "محمود أحمد قنديل", "sessions": ["demo_00", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "سارة حسن البدري", "sessions": ["demo_00", "demo_01", "demo_02", "demo_05", "demo_06"]}, {"name": "محمود رمضان منصور", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "محمود أحمد سليمان", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "جنى أحمد منصور", "sessions": ["demo_00", "demo_01", "demo_03", "demo_06", "demo_07"]}, {"name": "منى رمضان سليمان", "sessions": ["demo_01", "demo_03", "demo_04", "demo_07"]}, {"name": "محمود سامي الطحاوي", "sessions": ["demo_02", "demo_03", "demo_04"]}, {"name": "هبة سامي العشري", "sessions": ["demo_00", "demo_02", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "طارق سامي سليمان", "sessions": ["demo_00", "demo_02", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "محمود إبراهيم العشري", "sessions": ["demo_02", "demo_03", "demo_04", "demo_05", "demo_07"]}, {"name": "دينا السيد الديب", "sessions": ["demo_00", "demo_01", "demo_03", "demo_06", "demo_07"]}, {"name": "جنى السيد قنديل", "sessions": ["demo_00", "demo_01", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "سارة سامي الديب", "sessions": ["demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "دينا السيد الطحاوي", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_07"]}, {"name": "طارق سامي منصور", "sessions": ["demo_02", "demo_03", "demo_06", "demo_07"]}, {"name": "رنا أحمد قنديل", "sessions": ["demo_00", "demo_02", "demo_03", "demo_04", "demo_05", "demo_07"]}, {"name": "منى سامي العشري", "sessions": ["demo_01", "demo_04", "demo_06", "demo_07"]}, {"name": "سلمى إبراهيم الشريف", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_06"]}, {"name": "دينا عبد الله فهمي", "sessions": ["demo_00", "demo_03", "demo_07"]}, {"name": "زياد سامي الشريف", "sessions": ["demo_00", "demo_01", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "رنا علي منصور", "sessions": ["demo_00", "demo_02", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "مريم إبراهيم الطحاوي", "sessions": ["demo_00", "demo_04", "demo_07"]}, {"name": "طارق علي قنديل", "sessions": ["demo_01", "demo_03", "demo_05", "demo_06", "demo_07"]}, {"name": "ملك حسن الشريف", "sessions": ["demo_01", "demo_02", "demo_03", "demo_04", "demo_07"]}, {"name": "نور سامي الطحاوي", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_06"]}, {"name": "سارة رمضان سليمان", "sessions": ["demo_00", "demo_01", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "مريم حسن شلبي", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_07"]}, {"name": "ملك عبد الله العشري", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_07"]}, {"name": "منى رمضان البدري", "sessions": ["demo_00", "demo_01", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "خالد حسن فهمي", "sessions": ["demo_03", "demo_04", "demo_07"]}, {"name": "سلمى فتحي البدري", "sessions": ["demo_00", "demo_01", "demo_02", "demo_07"]}, {"name": "زياد أحمد الطحاوي", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_06"]}, {"name": "عمر فتحي الطحاوي", "sessions": ["demo_00", "demo_01", "demo_02", "demo_04", "demo_06", "demo_07"]}, {"name": "محمود علي البدري", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_06", "demo_07"]}, {"name": "زياد علي سليمان", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_05", "demo_07"]}, {"name": "رنا محمد الشريف", "sessions": ["demo_01", "demo_02", "demo_03", "demo_06", "demo_07"]}, {"name": "رنا السيد البدري", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_04", "demo_06", "demo_07"]}, {"name": "سارة فتحي العشري", "sessions": ["demo_00", "demo_01", "demo_02", "demo_03", "demo_06", "demo_07"]}, {"name": "كريم علي شلبي", "sessions": ["demo_01", "demo_03", "demo_04", "demo_06"]}]};
+
+let DATA = null, LIVE = false, liveVisits = false;
+const $ = id => document.getElementById(id);
+const n = v => Number(v || 0).toLocaleString('en-US');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function api(body) {
+  let k = '';
+  try { k = localStorage.getItem('att_admin_key') || ''; } catch (e) {}
+  if (k) body = Object.assign({}, body, { adminKey: k });
+  return fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) })
+    .then(r => r.json());
+}
+
+/* ---------- تحميل البيانات ---------- */
+async function loadLive() {
+  const first = await api({ action:'adminList', sid:'' });
+  if (!first || !first.ok) return null;
+  const sessions = first.sessions || [];
+  const bySid = {};
+  for (const s of sessions) {
+    let recs = (s.id === (first.records && first.records[0] && first.records[0].sessionId)) ? first.records : null;
+    if (!recs) { const j = await api({ action:'adminList', sid: s.id }); if (!j || !j.ok) return null; recs = j.records || []; }
+    bySid[s.id] = recs;
+  }
+  const roster = (await api({ action:'roster', sid:'' })).names || [];
+  let rep = null;
+  try { const r = await api({ action:'reports' }); if (r && r.ok && r.report) { rep = r.report; liveVisits = true; } } catch (e) {}
+  return buildFromRaw(sessions, bySid, roster, rep);
+}
+
+function buildFromRaw(sessions, bySid, roster, rep) {
+  const norm = s => String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+  const TOTAL = roster.length || 1;
+  const sess = sessions.map(s => {
+    const recs = bySid[s.id] || [];
+    const names = new Set(recs.map(r => norm(r.studentName)));
+    const v = (rep && rep.sessions || []).find(x => x.id === s.id) || null;
+    return { id:s.id, name:s.courseName, date:s.sessionDate, doctor:s.doctor || '', open: !!s.isOpen,
+      registered: recs.length, rosterTotal: TOTAL, pct: Math.round(100*recs.length/TOTAL),
+      devicesOpened: v ? v.devicesOpened : null, openedNotRegistered: v ? v.openedNotRegistered : null,
+      lastReg: v ? v.lastReg : '', lastVisit: v ? v.lastVisit : '', afterStop: v ? v.afterStop : null,
+      names: names };
+  });
+  const students = roster.map(name => ({ name, sessions: sess.filter(s => s.names.has(norm(name))).map(s => s.id) }));
+  return { rosterTotal: TOTAL, sessions: sess, students,
+    kpi: rep ? rep.kpi : null, afterStop: rep ? rep.afterStop : [], afterStopTotal: rep ? rep.afterStopTotal : 0,
+    days: rep ? rep.days : [], rejected: rep ? rep.rejected : { available:false }, today: rep ? rep.today : '' };
+}
+
+/* ---------- الرسم ---------- */
+function render() {
+  renderKpis(); renderDays(); renderAfterStop(); renderRejected();
+  renderLectures();
+}
+
+function renderKpis() {
+  const k = DATA.kpi || {};
+  const cards = [
+    ['كشف الأسماء', n(DATA.rosterTotal), 'طالب', ''],
+    ['محاضرات مسجلة', n((DATA.sessions || []).length), (k.openNow || 0) + ' مفتوحة دلوقتي', ''],
+    ['سجلوا النهاردة', k.registeredToday != null ? n(k.registeredToday) : '—', 'تسجيل', ''],
+    ['دخلوا وماسجلوش', k.openedNotRegisteredToday != null ? n(k.openedNotRegisteredToday) : '—', 'النهاردة · اعرض', k.openedNotRegisteredToday != null ? 'data-kpi="notreg"' : '']
+  ];
+  $('kpis').innerHTML = cards.map(c => `<div class="card p-3 text-center ${c[3] ? 'cursor-pointer active:scale-[.98]' : ''}" ${c[3]}>
+    <div class="text-[11px] font-extrabold text-slate-500">${esc(c[0])}</div>
+    <div class="text-2xl font-extrabold text-ink-900 mono mt-1">${c[1]}</div>
+    <div class="text-[10px] font-bold ${c[3] ? 'text-gold-600' : 'text-slate-400'} mt-0.5">${esc(c[2])}</div></div>`).join('');
+  const kp = $('kpis').querySelector('[data-kpi="notreg"]');
+  if (kp) kp.addEventListener('click', () => openNotReg(null));
+}
+
+function renderDays() {
+  const d = DATA.days || [];
+  $('days').innerHTML = d.length ? d.map(x => `<div class="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0">
+    <div class="flex-1 text-sm font-bold">${esc(x.label)}</div>
+    <div class="text-[11px] font-bold text-slate-500">${n(x.sessions)} محاضرة</div>
+    <div class="w-20 bar"><i style="width:${Math.min(100,x.pct)}%"></i></div>
+    <div class="w-14 text-left text-xs font-extrabold mono">${x.pct}%</div></div>`).join('')
+    : '<div class="text-center text-slate-400 font-bold py-6 text-sm">مفيش بيانات</div>';
+}
+
+function renderAfterStop() {
+  const rows = DATA.afterStop || [];
+  const total = (DATA.kpi && DATA.kpi.afterStopToday != null) ? DATA.kpi.afterStopToday : null;
+  const box = (total != null) ? `<div class="flex items-center gap-2 mb-3 cursor-pointer" id="after-all">
+      <div class="rounded-2xl bg-ink-900 px-4 py-2"><span class="text-xl font-extrabold text-gold-300 mono">${n(total)}</span></div>
+      <div class="text-xs font-bold text-slate-500 leading-5">دخول النهاردة بعد ما التسجيل وقف <span class="text-gold-600">اعرض الكل ›</span></div></div>` : '';
+  $('afterstop').innerHTML = box + (rows.length ? rows.slice(0,8).map(r => `<div class="flex items-center gap-2 py-2 border-b border-slate-100 last:border-0">
+      <span class="w-14 text-xs font-extrabold text-ink-800 mono">${esc(r.fmt)}</span>
+      <span class="flex-1 text-xs font-bold text-ink-800 truncate">${esc(whoLabel(r))}</span>
+      <span class="text-[10px] font-bold text-slate-400 truncate">${esc(r.session)}</span></div>`).join('')
+    : '<div class="text-center text-slate-400 font-bold py-4 text-sm">مفيش دخول بعد وقف التسجيل</div>');
+  const b = $('after-all'); if (b) b.addEventListener('click', () => openAfter(null));
+}
+
+function whoLabel(e) {
+  const names = e.names || [];
+  if (!names.length) return 'جهاز من غير تسجيل باسم';
+  return names.length > 1 ? names.join(' / ') : names[0];
+}
+
+function personRow(e, showSession) {
+  const names = e.names || [];
+  const multi = names.length > 1;
+  return `<div class="rounded-2xl border p-3 ${multi ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}">
+    <div class="flex items-start gap-2">
+      <div class="flex-1 min-w-0 text-sm font-bold leading-6">${esc(whoLabel(e))}</div>
+      <div class="text-[11px] font-extrabold text-slate-600 mono shrink-0">${esc(e.last || e.fmt || '')}</div>
+    </div>
+    ${multi ? `<div class="mt-1 text-[10px] font-extrabold text-amber-700">أكتر من اسم على نفس الجهاز (${names.length} أسماء) — اتأكد مين اللي دخل</div>` : ''}
+    <div class="mt-1 flex items-center gap-2 text-[10px] font-bold text-slate-400 flex-wrap">
+      ${e.first && e.first !== e.last ? `<span>دخل ${esc(e.first)}</span><span>·</span>` : ''}
+      <span>${n(e.visits || 1)} زيارة</span><span>·</span>
+      <span dir="ltr">…${esc(String(e.dev || '').slice(-6))}</span>
+      ${showSession && e.session ? `<span>·</span><span class="text-slate-500">${esc(e.session)}</span>` : ''}
+    </div>
+  </div>`;
+}
+
+function openSheet(title, sub, html) {
+  $('sh-title').textContent = title;
+  $('sh-sub').textContent = sub || '';
+  $('sh-body').innerHTML = html || '<div class="py-10 text-center text-slate-400 font-bold text-sm">مفيش بيانات</div>';
+  $('sheet').classList.remove('hidden');
+}
+
+function openNotReg(sid) {
+  if (!LIVE && !(DATA.sessions || []).some(s => s.notReg)) {
+    openSheet('دخلوا وماسجلوش', '', '<div class="py-10 text-center text-slate-500 font-bold text-sm leading-7">القايمة دي محتاجة قراءة الزيارات من الباك إند.</div>');
+    return;
+  }
+  if (sid) {
+    const s = (DATA.sessions || []).find(x => x.id === sid); if (!s) return;
+    const rows = (s.notReg || []).slice().sort((a, b) => (b.n || 0) - (a.n || 0) || String(b.last || '').localeCompare(String(a.last || '')));
+    openSheet('دخلوا وماسجلوش', s.name + ' · ' + s.date + ' · ' + n(rows.length) + ' جهاز · الأسماء من تسجيلات نفس الجهاز في محاضرات تانية', rows.map(e => personRow(e, false)).join(''));
+    return;
+  }
+  const today = (DATA.sessions || []).filter(s => s.day === DATA.today);
+  let rows = [];
+  today.forEach(s => (s.notReg || []).forEach(e => rows.push(Object.assign({}, e, { session: s.name }))));
+  rows.sort((a, b) => (b.n || 0) - (a.n || 0) || String(b.last || '').localeCompare(String(a.last || '')));
+  openSheet('دخلوا وماسجلوش النهاردة', n(rows.length) + ' جهاز فتحوا لينك وماسجلوش · ' + n(today.length) + ' محاضرة · الأسماء من تسجيلات نفس الجهاز في محاضرات تانية', rows.map(e => personRow(e, true)).join(''));
+}
+
+function openAfter(sid) {
+  const all = DATA.afterStop || [];
+  const rows = sid ? all.filter(r => r.session === ((DATA.sessions || []).find(s => s.id === sid) || {}).name) : all.filter(r => r.day === DATA.today);
+  const s = sid ? (DATA.sessions || []).find(x => x.id === sid) : null;
+  openSheet('دخلوا بعد ما التسجيل وقف', (s ? s.name + ' · ' + s.date : 'النهاردة') + ' · ' + n(rows.length) + ' دخول', rows.map(e => personRow(e, !sid)).join(''));
+}
+
+function renderRejected() {
+  const r = DATA.rejected || {};
+  $('rejected').innerHTML = `<div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-xs font-bold text-slate-600 leading-6">
+    مش متاح دلوقتي. النظام مش بيسجل محاولة التسجيل لما اللينك يبقى مقفول، فمفيش رقم نقدر نعرضه.
+    <span class="block text-slate-500 font-semibold mt-1">محتاج تعديل صغير في الباك إند يسجل المحاولة المرفوضة (سطر جديد في اللوج بس).</span></div>`;
+}
+
+function lecCard(s) {
+  const visitsKnown = s.devicesOpened != null;
+  const badge = s.open ? '<span class="badge b-open">مفتوح</span>' : '<span class="badge b-closed">مقفول</span>';
+  const nr = visitsKnown ? n(s.openedNotRegistered) : '—';
+  return `<div class="card p-4">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <div class="font-display text-base leading-6 truncate">${esc(s.name)}</div>
+        <div class="text-[11px] font-semibold text-slate-500 mt-0.5">${esc(s.date)}${s.doctor ? ' · ' + esc(s.doctor) : ''}</div>
+      </div>${badge}
+    </div>
+    <div class="flex items-center gap-3 mt-3">
+      <div class="flex-1 bar"><i style="width:${Math.min(100,s.pct)}%"></i></div>
+      <div class="text-xs font-extrabold mono">${n(s.registered)}/${n(s.rosterTotal)} · ${s.pct}%</div>
+    </div>
+    <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+      <div class="rounded-xl bg-slate-50 py-2"><div class="text-sm font-extrabold mono">${visitsKnown ? n(s.devicesOpened) : '—'}</div><div class="text-[10px] font-bold text-slate-500">فتحوا اللينك</div></div>
+      <div class="rounded-xl bg-slate-50 py-2 ${visitsKnown ? 'cursor-pointer active:bg-gold-200/40' : ''}" ${visitsKnown ? 'data-notreg="' + s.id + '"' : ''}><div class="text-sm font-extrabold text-rose-600">${nr}</div><div class="text-[10px] font-bold ${visitsKnown ? 'text-gold-600' : 'text-slate-500'}">دخلوا وماسجلوش${visitsKnown ? ' ›' : ''}</div></div>
+      <div class="rounded-xl bg-slate-50 py-2 ${s.afterStop != null ? 'cursor-pointer active:bg-gold-200/40' : ''}" ${s.afterStop != null ? 'data-after="' + s.id + '"' : ''}><div class="text-sm font-extrabold mono">${s.afterStop != null ? n(s.afterStop) : '—'}</div><div class="text-[10px] font-bold ${s.afterStop != null ? 'text-gold-600' : 'text-slate-500'}">بعد وقف التسجيل${s.afterStop != null ? ' ›' : ''}</div></div>
+    </div>
+    <div class="flex items-center justify-between mt-2 text-[10px] font-bold text-slate-400">
+      <span>آخر تسجيل ${esc(s.lastReg || '—')}</span><span>آخر زيارة ${esc(s.lastVisit || '—')}</span>
+    </div>
+  </div>`;
+}
+
+let lq = '', lf = 'all';
+function renderLectures() {
+  const q = lq.trim().toLowerCase();
+  const list = (DATA.sessions || []).filter(s =>
+    (lf === 'all' || (lf === 'open' ? s.open : !s.open)) &&
+    (!q || (s.name + ' ' + s.doctor).toLowerCase().includes(q)));
+  const byDay = new Map();
+  list.forEach(s => { if (!byDay.has(s.date)) byDay.set(s.date, []); byDay.get(s.date).push(s); });
+  const days = [...byDay.keys()].sort((a, b) => dayKey(b).localeCompare(dayKey(a)));
+  $('lectures').innerHTML = days.length ? days.map(d => `<div>
+    <div class="flex items-center gap-2 px-1 mb-2">
+      <span class="text-xs font-extrabold text-ink-800">${esc(d)}</span>
+      <span class="text-[10px] font-bold text-slate-400">${n(byDay.get(d).length)} محاضرة</span>
+      <span class="flex-1 h-px bg-slate-200"></span>
+    </div>
+    <div class="space-y-3">${byDay.get(d).map(lecCard).join('')}</div></div>`).join('')
+    : '<div class="card p-10 text-center text-slate-400 font-bold">مفيش نتائج</div>';
+  $('lectures').querySelectorAll('[data-notreg]').forEach(b => b.addEventListener('click', () => openNotReg(b.dataset.notreg)));
+  $('lectures').querySelectorAll('[data-after]').forEach(b => b.addEventListener('click', () => openAfter(b.dataset.after)));
+}
+function dayKey(s) { const m = String(s||'').match(/(\d+)\/(\d+)\/(\d{4})/); return m ? m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0') : '0'; }
+
+
+
+/* ---------- تشغيل ---------- */
+function showBanner(txt) { const b = $('banner'); b.innerHTML = txt; b.classList.remove('hidden'); }
+
+$('sh-close').addEventListener('click', () => $('sheet').classList.add('hidden'));
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.add('hidden'); });
+
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  ['overview','lectures'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+}));
+$('lq').addEventListener('input', e => { lq = e.target.value; renderLectures(); });
+document.querySelectorAll('[data-lf]').forEach(b => b.addEventListener('click', () => {
+  lf = b.dataset.lf; document.querySelectorAll('[data-lf]').forEach(x => x.classList.toggle('seg-on', x === b)); renderLectures();
+}));
+
+async function boot(silent) {
+  if (!silent) {
+    try { const live = await loadLive(); if (live) { DATA = live; LIVE = true; } } catch (e) {}
+  } else {
+    const live = await loadLive(); if (live) { DATA = live; LIVE = true; }
+  }
+  if (!DATA) { DATA = SNAPSHOT; LIVE = false; }
+  if (!LIVE) showBanner('<b>نسخة تجربة</b> — البيانات كلها وهمية (محاضرات وأسماء متألفة)، والصفحة مش بتقرأ ولا بتكتب أي حاجة حقيقية.');
+  else if (!liveVisits) showBanner('أرقام الزيارات (فتحوا اللينك / دخلوا وماسجلوش) مش ظاهرة لأنها محتاجة أكشن قراءة جديد في الباك إند. باقي الأرقام لايف.');
+  render();
+  const P = new URLSearchParams(location.search);
+  const tb = P.get('tab'); if (tb) { const b = document.querySelector('[data-tab="' + tb + '"]'); if (b) b.click(); }
+  const op = P.get('open'); if (op === 'notreg') openNotReg(P.get('lec') || null); else if (op === 'after') openAfter(P.get('lec') || null);
+}
+boot(false);
+</script>
+<div id="demo-banner" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0b1b2e;color:#e2c88f;font:800 12px Cairo,sans-serif;text-align:center;padding:9px 12px;border-top:2px solid #c9a45c;line-height:1.7;box-shadow:0 -4px 14px rgba(0,0,0,.25)">نسخة تجربة · بيانات وهمية · مفيش أي قراءة أو كتابة حقيقية</div>
+</body>
+</html>
