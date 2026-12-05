@@ -39,9 +39,16 @@ $('closed-ic').innerHTML = icon('lock', 'w-7 h-7');
 
 let loaderTimer = setTimeout(() => fatal('timeout: no response from server'), 70000);
 function hideLoader() { clearTimeout(loaderTimer); $('app-loader').classList.add('hidden'); }
+const FRIENDLY_ERR = { device_locked: 'مش مسموح بالدخول من الجهاز ده' };
 function fatal(msg) {
   const l = $('app-loader');
   if (l.classList.contains('hidden')) return;
+  const fr = FRIENDLY_ERR[msg];
+  if (fr) {
+    l.innerHTML = '<div class="max-w-sm text-center p-5"><div id="fm" class="text-sm font-extrabold text-gold-200 leading-7"></div></div>';
+    $('fm').textContent = fr;
+    return;
+  }
   const hint = /Failed to fetch|NetworkError|Load failed|timeout/i.test(msg)
     ? 'تعذر الاتصال بالسكريبت: تأكد أن الوصول = Anyone، وأنك عملت إصدار جديد (New version)، وأن API_URL صحيح.' : '';
   l.innerHTML = '<div class="max-w-sm text-center p-4"><p class="font-extrabold text-rose-400 mb-2">تعذر تشغيل النظام</p><p id="fm" class="text-xs text-slate-300 break-words" dir="ltr"></p><p id="fh" class="text-xs text-gold-200 mt-3"></p></div>';
@@ -117,7 +124,7 @@ async function api(body, ms = 40000, retried = false) {
     const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
     const j = await r.json();
     if (!j.ok) {
-      if (j.error === 'device_locked') { try { showToast('الجهاز ده مش مسموح له بالأدمن', 'error'); } catch {} }
+      if (j.error === 'device_locked') { try { showToast('مش مسموح بالدخول من الجهاز ده', 'error'); } catch {} }
       if (j.error === 'unauthorized' && isAdminMode && (retried || 0) < 3) {
         const k = await askPass(retried ? 'كلمة السر غلط، حاول تاني' : '');
         if (k) { try { localStorage.setItem('att_admin_key', k.trim()); } catch {} clearTimeout(t); return api(body, ms, (retried || 0) + 1); }
