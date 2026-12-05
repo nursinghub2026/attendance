@@ -537,7 +537,7 @@ function renderSessionsGrid(sorted) {
   grid.querySelectorAll('[data-delete-session]').forEach(b => b.addEventListener('click', async () => {
     const id = b.dataset.deleteSession, s = findSession(id);
     if (!await confirmDialog('حذف محاضرة', `هل أنت متأكد من حذف "${s?.courseName}" وكل تسجيلات طلابها؟`)) return;
-    try { await api({ action: 'deleteSession', id }); await loadAdminData(); showToast('تم حذف المحاضرة', 'info'); }
+    try { await api({ action: 'deleteSession', id, deviceId: getDeviceId() }); await loadAdminData(); showToast('تم حذف المحاضرة', 'info'); }
     catch (err) { showToast('تعذر حذف المحاضرة', 'error'); }
   }));
 }
@@ -576,13 +576,13 @@ function renderRoster() {
   body.querySelectorAll('[data-del-rec]').forEach(btn => btn.addEventListener('click', async () => {
     const id = btn.dataset.delRec, rec = records.find(r => r.id === id);
     if (!await confirmDialog('حذف تسجيل', `هل تريد حذف تسجيل "${rec?.studentName || ''}"؟`)) return;
-    try { await api({ action: 'deleteRecord', id }); await loadAdminData(); showToast('تم حذف التسجيل', 'info'); }
+    try { await api({ action: 'deleteRecord', id, deviceId: getDeviceId() }); await loadAdminData(); showToast('تم حذف التسجيل', 'info'); }
     catch { showToast('حدث خطأ أثناء الحذف', 'error'); }
   }));
   body.querySelectorAll('[data-add-rec]').forEach(btn => btn.addEventListener('click', async () => {
     const name = rosterList[Number(btn.dataset.addRec)];
     if (!await confirmDialog('تسجيل حضور يدوي', `تسجيل "${name}" حاضر؟`)) return;
-    try { await api({ action: 'adminAddRecord', sessionId: selectedAdminSessionId, studentName: name }); await loadAdminData(); showToast('تم التسجيل'); }
+    try { await api({ action: 'adminAddRecord', sessionId: selectedAdminSessionId, studentName: name, deviceId: getDeviceId() }); await loadAdminData(); showToast('تم التسجيل'); }
     catch { showToast('تعذر التسجيل', 'error'); }
   }));
 }
@@ -853,7 +853,7 @@ $('add-form').addEventListener('submit', async e => {
   if (!name) return;
   const btn = $('add-ok-btn'); btn.disabled = true;
   try {
-    await api({ action: 'adminAddRecord', sessionId: selectedAdminSessionId, studentName: name });
+    await api({ action: 'adminAddRecord', sessionId: selectedAdminSessionId, studentName: name, deviceId: getDeviceId() });
     addModal.classList.add('hidden');
     await loadAdminData(); showToast('تمت إضافة الطالب');
   } catch (err) {
@@ -945,7 +945,7 @@ $('session-form').addEventListener('submit', async e => {
   const id = editId || ('lec_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
   const createdAtMs = editId ? (findSession(editId)?.createdAtMs || Date.now()) : Date.now();
   await busy($('session-save-btn'), 'جاري الحفظ...', async () => {
-    try { await api({ action: 'saveSession', id, courseName: sCourse, doctor: sDoctor, sessionDate, isOpen, createdAtMs, closeAfterMin, keepClose }); }
+    try { await api({ action: 'saveSession', id, courseName: sCourse, doctor: sDoctor, sessionDate, isOpen, createdAtMs, closeAfterMin, keepClose, deviceId: getDeviceId() }); }
     catch (err) { showToast(err.message === 'timeout' ? 'السيرفر اتأخر، جرب تاني' : 'حدث خطأ أثناء حفظ المحاضرة', 'error'); return; }
     sessionModal.classList.add('hidden');
     selectedAdminSessionId = id;
