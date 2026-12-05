@@ -59,6 +59,11 @@ body{font-family:'Cairo',sans-serif;background:#f4f1ea;color:#0b1b2e;-webkit-tap
 .tab.on{background:#0b1b2e;color:#e2c88f}
 .srow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid #f1f5f9;cursor:pointer}
 .srow:hover{background:#f8fafc}
+.dd{animation:ddIn .18s ease-out}
+@keyframes ddIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.sheet-in{animation:shIn .26s cubic-bezier(.2,.85,.25,1)}
+@keyframes shIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.card{transition:box-shadow .2s ease,transform .12s ease}
 .ok{width:28px;height:28px;border-radius:99px;background:#10b981;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
 .no{width:28px;height:28px;border-radius:99px;background:#f43f5e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
 .mono{font-variant-numeric:tabular-nums}
@@ -106,9 +111,8 @@ body{font-family:'Cairo',sans-serif;background:#f4f1ea;color:#0b1b2e;-webkit-tap
   <!-- المحاضرات -->
   <section id="tab-lectures" class="space-y-4 hidden">
     <div class="card p-3">
-      <label for="lday" class="block text-[11px] font-extrabold text-slate-500 mb-1.5">اختار اليوم</label>
-      <select id="lday" class="inp"></select>
-      <div id="lday-meta" class="text-[10px] font-bold text-slate-400 mt-2"></div>
+      <div id="lday-picker"></div>
+      <div class="text-[10px] font-bold text-slate-400 mt-2 px-1">اضغط على المحاضرة تشوف تفاصيلها والأربع قوايم.</div>
     </div>
     <div id="lectures" class="space-y-3"></div>
   </section>
@@ -286,6 +290,8 @@ function openSheet(title, sub, html) {
   $('sh-sub').textContent = sub || '';
   $('sh-body').innerHTML = html || '<div class="py-10 text-center text-slate-400 font-bold text-sm">مفيش بيانات</div>';
   $('sheet').classList.remove('hidden');
+  const sbox = $('sheet').firstElementChild;
+  if (sbox) { sbox.classList.remove('sheet-in'); void sbox.offsetWidth; sbox.classList.add('sheet-in'); }
 }
 
 function openList(kind, sid) {
@@ -352,28 +358,72 @@ function lecDays() {
   return out;
 }
 
+let dayPick = '', dayOpen = false;
+const CAL_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>';
+
+function lecDays() {
+  const seen = {}, out = [];
+  (DATA.sessions || []).forEach(s => {
+    const k = s.day || dayKey(s.date);
+    if (!seen[k]) { seen[k] = 1; out.push({ key: k, label: s.date }); }
+  });
+  out.sort((x, y) => (x.key < y.key ? 1 : -1));
+  return out;
+}
+
+function sessOfDay(key) { return (DATA.sessions || []).filter(s => (s.day || dayKey(s.date)) === key); }
+
 function renderLectures() {
   const days = lecDays();
-  const sel = $('lday');
-  const want = new URLSearchParams(location.search).get('day') || sel.dataset.pick || sel.value || (days[0] && days[0].key) || '';
-  sel.innerHTML = days.map(d => `<option value="${esc(d.key)}">${esc(d.label)}</option>`).join('');
-  if (want && days.some(d => d.key === want)) sel.value = want;
-  if (!sel.dataset.wired) {
-    sel.dataset.wired = '1';
-    sel.addEventListener('change', () => { sel.dataset.pick = sel.value; renderLecCards(); });
-  }
+  const want = new URLSearchParams(location.search).get('day');
+  if (want && days.some(d => d.key === want)) dayPick = want;
+  if (!dayPick || !days.some(d => d.key === dayPick)) dayPick = (days[0] && days[0].key) || '';
+  if (new URLSearchParams(location.search).get('dd')) dayOpen = true;
+  renderDayPicker(days);
   renderLecCards();
 }
 
+function renderDayPicker(days) {
+  const cur = days.find(d => d.key === dayPick) || null;
+  const list = cur ? sessOfDay(cur.key) : [];
+  const openN = list.filter(s => s.open).length;
+  const head = `<button data-daytoggle class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl bg-white border-2 ${dayOpen ? 'border-gold-500' : 'border-slate-200'} shadow-sm transition active:scale-[.995]">
+      <span class="w-9 h-9 shrink-0 rounded-xl bg-ink-900 text-gold-300 flex items-center justify-center">${CAL_IC}</span>
+      <span class="min-w-0 flex-1 text-right">
+        <span class="block text-sm font-extrabold text-ink-900 truncate">${esc(cur ? cur.label : 'اختار اليوم')}</span>
+        <span class="block text-[10px] font-bold text-slate-500">${n(list.length)} محاضرة${openN ? ' · ' + n(openN) + ' مفتوحة' : ''}</span>
+      </span>
+      <span class="text-[11px] font-extrabold text-gold-600 shrink-0">${dayOpen ? 'إغلاق' : 'تغيير اليوم'}</span>
+      <span class="inline-block shrink-0 text-ink-800 text-[11px] transition-transform ${dayOpen ? 'rotate-180' : ''}">▾</span>
+    </button>`;
+  const dd = dayOpen ? `<div class="dd mt-2 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden divide-y divide-slate-100">
+      ${days.map(d => {
+        const c = sessOfDay(d.key), op = c.filter(x => x.open).length, on = d.key === dayPick;
+        return `<button data-day="${esc(d.key)}" class="w-full flex items-center gap-2 px-3.5 py-2.5 text-right transition ${on ? 'bg-gold-200/30' : 'hover:bg-slate-50'}">
+          <span class="flex-1 min-w-0">
+            <span class="block text-sm font-extrabold text-ink-900 truncate">${esc(d.label)}</span>
+            <span class="block text-[10px] font-bold text-slate-500">${n(c.length)} محاضرة${op ? ' · ' + n(op) + ' مفتوحة' : ''}</span>
+          </span>
+          ${on ? '<span class="text-gold-600 font-extrabold text-sm shrink-0">✓</span>' : ''}
+        </button>`;
+      }).join('')}
+    </div>` : '';
+  const box = $('lday-picker');
+  box.innerHTML = head + dd;
+  box.querySelector('[data-daytoggle]').addEventListener('click', () => { dayOpen = !dayOpen; renderDayPicker(days); });
+  box.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => {
+    dayPick = b.dataset.day; dayOpen = false; renderDayPicker(days); renderLecCards();
+  }));
+}
+
 function renderLecCards() {
-  const sel = $('lday');
-  const key = sel.dataset.pick || sel.value;
-  const list = (DATA.sessions || []).filter(s => (s.day || dayKey(s.date)) === key);
-  $('lday-meta').textContent = list.length ? n(list.length) + ' محاضرة · اضغط على المحاضرة تشوف تفاصيلها' : '';
+  const list = sessOfDay(dayPick);
   $('lectures').innerHTML = list.length ? list.map(lecCard).join('')
     : '<div class="card p-10 text-center text-slate-400 font-bold">مفيش محاضرات في اليوم ده</div>';
   $('lectures').querySelectorAll('[data-open-lec]').forEach(b => b.addEventListener('click', () => openLecDetail(b.dataset.openLec)));
 }
+
+
 function dayKey(s) { const m = String(s||'').match(/(\d+)\/(\d+)\/(\d{4})/); return m ? m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0') : '0'; }
 
 
