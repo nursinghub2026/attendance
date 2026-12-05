@@ -105,15 +105,12 @@ body{font-family:'Cairo',sans-serif;background:#f4f1ea;color:#0b1b2e;-webkit-tap
 
   <!-- المحاضرات -->
   <section id="tab-lectures" class="space-y-4 hidden">
-    <div class="card p-3 space-y-2">
-      <input id="lq" class="inp" type="search" placeholder="ابحث باسم المحاضرة أو الدكتور...">
-      <div class="flex gap-2">
-        <button class="seg seg-on" data-lf="all">الكل</button>
-        <button class="seg" data-lf="open">مفتوح</button>
-        <button class="seg" data-lf="closed">مقفول</button>
-      </div>
+    <div class="card p-3">
+      <label for="lday" class="block text-[11px] font-extrabold text-slate-500 mb-1.5">اختار اليوم</label>
+      <select id="lday" class="inp"></select>
+      <div id="lday-meta" class="text-[10px] font-bold text-slate-400 mt-2"></div>
     </div>
-    <div id="lectures" class="space-y-4"></div>
+    <div id="lectures" class="space-y-3"></div>
   </section>
 
   <p class="text-center text-[11px] font-semibold text-slate-400 leading-6 pt-2">
@@ -303,50 +300,79 @@ function openList(kind, sid) {
 
 function lecCard(s) {
   const badge = s.open ? '<span class="badge b-open">مفتوح</span>' : '<span class="badge b-closed">مقفول</span>';
-  return `<div class="card p-4" data-sid="${esc(s.id)}">
+  const cnt = (k) => n((s['list' + k] || []).length);
+  return `<button data-open-lec="${esc(s.id)}" class="card p-4 w-full text-right active:scale-[.99] transition">
     <div class="flex items-start justify-between gap-2">
       <div class="min-w-0">
         <div class="font-display text-base leading-6 truncate">${esc(s.name)}</div>
-        <div class="text-[11px] font-semibold text-slate-500 mt-0.5">${esc(s.date)}${s.doctor ? ' · ' + esc(s.doctor) : ''}</div>
+        <div class="text-[11px] font-semibold text-slate-500 mt-0.5">${esc(s.doctor || '')}</div>
       </div>${badge}
     </div>
     <div class="flex items-center gap-3 mt-3">
-      <div class="flex-1 bar"><i style="width:${Math.min(100,s.pct)}%"></i></div>
+      <div class="flex-1 bar"><i style="width:${Math.min(100, s.pct)}%"></i></div>
       <div class="text-xs font-extrabold mono">${n(s.registered)}/${n(s.rosterTotal)} · ${s.pct}%</div>
     </div>
-    <div class="grid grid-cols-2 gap-1.5 mt-3">
-      ${[['A', 'دخلوا وماسجلوش', 'text-rose-600'], ['B', 'دخلوا وسجلوا', 'text-emerald-600'], ['C', 'بعد القفل ومسجلوش', 'text-ink-800'], ['D', 'أجهزة بأكتر من اسم', 'text-amber-700']].map(x => {
-        const cnt = (s['list' + x[0]] || []).length;
-        return `<button data-l="${x[0]}" class="rounded-xl bg-slate-50 py-1.5 px-1 active:bg-gold-200/40"><div class="text-sm font-extrabold ${x[2]}">${n(cnt)}</div><div class="text-[9px] font-bold text-slate-500">${x[1]} ›</div></button>`;
-      }).join('')}
+    <div class="mt-2.5 flex items-center gap-2 flex-wrap text-[10px] font-bold text-slate-500">
+      <span class="px-1.5 py-0.5 rounded-lg bg-rose-50 text-rose-600">ماسجلوش ${cnt('A')}</span>
+      <span class="px-1.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700">سجلوا ${cnt('B')}</span>
+      <span class="px-1.5 py-0.5 rounded-lg bg-slate-100 text-ink-800">بعد القفل ${cnt('C')}</span>
+      <span class="px-1.5 py-0.5 rounded-lg bg-amber-50 text-amber-700">أجهزة ${cnt('D')}</span>
+      <span class="flex-1"></span>
+      <span class="text-gold-600 font-extrabold">التفاصيل ›</span>
     </div>
-    <div class="flex items-center justify-between mt-2 text-[10px] font-bold text-slate-400">
-      <span>آخر تسجيل ${esc(s.lastReg || '—')}</span><span>آخر زيارة ${esc(s.lastVisit || '—')}</span>
-    </div>
-  </div>`;
+  </button>`;
 }
 
-let lq = '', lf = 'all';
+function openLecDetail(sid) {
+  const s = (DATA.sessions || []).find(x => x.id === sid);
+  if (!s) return;
+  const rows = ['A', 'B', 'C', 'D'].map(k => {
+    const c = (s['list' + k] || []).length;
+    return `<button data-l2="${k}" data-l2sid="${esc(s.id)}" class="w-full flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white active:bg-gold-200/30 text-right">
+      <span class="w-9 h-9 shrink-0 rounded-xl bg-ink-900 text-gold-300 flex items-center justify-center text-sm font-extrabold">${k === 'A' ? '✕' : k === 'B' ? '✓' : k === 'C' ? '⏱' : '⚠'}</span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm font-extrabold text-ink-900 leading-5">${esc(LIST_META[k][0])}</span>
+        <span class="block text-[10px] font-bold text-slate-500">${esc(LIST_META[k][1])}</span>
+      </span>
+      <span class="text-sm font-extrabold mono text-ink-800">${n(c)}</span>
+      <span class="text-slate-300 text-lg">›</span>
+    </button>`;
+  }).join('');
+  openSheet(s.name, `${esc(s.date)}${s.doctor ? ' · ' + esc(s.doctor) : ''} · ${n(s.registered)}/${n(s.rosterTotal)} · ${s.pct}%` + (s.open ? ' · مفتوح' : ' · مقفول'), rows);
+  $('sh-body').querySelectorAll('[data-l2]').forEach(b => b.addEventListener('click', () => openList(b.dataset.l2, b.dataset.l2sid)));
+}
+
+function lecDays() {
+  const seen = {}, out = [];
+  (DATA.sessions || []).forEach(s => {
+    const k = s.day || dayKey(s.date);
+    if (!seen[k]) { seen[k] = 1; out.push({ key: k, label: s.date }); }
+  });
+  out.sort((x, y) => (x.key < y.key ? 1 : -1));
+  return out;
+}
+
 function renderLectures() {
-  const q = lq.trim().toLowerCase();
-  const list = (DATA.sessions || []).filter(s =>
-    (lf === 'all' || (lf === 'open' ? s.open : !s.open)) &&
-    (!q || (s.name + ' ' + s.doctor).toLowerCase().includes(q)));
-  const byDay = new Map();
-  list.forEach(s => { if (!byDay.has(s.date)) byDay.set(s.date, []); byDay.get(s.date).push(s); });
-  const days = [...byDay.keys()].sort((a, b) => dayKey(b).localeCompare(dayKey(a)));
-  $('lectures').innerHTML = days.length ? days.map(d => `<div>
-    <div class="flex items-center gap-2 px-1 mb-2">
-      <span class="text-xs font-extrabold text-ink-800">${esc(d)}</span>
-      <span class="text-[10px] font-bold text-slate-400">${n(byDay.get(d).length)} محاضرة</span>
-      <span class="flex-1 h-px bg-slate-200"></span>
-    </div>
-    <div class="space-y-3">${byDay.get(d).map(lecCard).join('')}</div></div>`).join('')
-    : '<div class="card p-10 text-center text-slate-400 font-bold">مفيش نتائج</div>';
-  $('lectures').querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => {
-    const card = b.closest('[data-sid]');
-    openList(b.dataset.l, card ? card.dataset.sid : null);
-  }));
+  const days = lecDays();
+  const sel = $('lday');
+  const want = new URLSearchParams(location.search).get('day') || sel.dataset.pick || sel.value || (days[0] && days[0].key) || '';
+  sel.innerHTML = days.map(d => `<option value="${esc(d.key)}">${esc(d.label)}</option>`).join('');
+  if (want && days.some(d => d.key === want)) sel.value = want;
+  if (!sel.dataset.wired) {
+    sel.dataset.wired = '1';
+    sel.addEventListener('change', () => { sel.dataset.pick = sel.value; renderLecCards(); });
+  }
+  renderLecCards();
+}
+
+function renderLecCards() {
+  const sel = $('lday');
+  const key = sel.dataset.pick || sel.value;
+  const list = (DATA.sessions || []).filter(s => (s.day || dayKey(s.date)) === key);
+  $('lday-meta').textContent = list.length ? n(list.length) + ' محاضرة · اضغط على المحاضرة تشوف تفاصيلها' : '';
+  $('lectures').innerHTML = list.length ? list.map(lecCard).join('')
+    : '<div class="card p-10 text-center text-slate-400 font-bold">مفيش محاضرات في اليوم ده</div>';
+  $('lectures').querySelectorAll('[data-open-lec]').forEach(b => b.addEventListener('click', () => openLecDetail(b.dataset.openLec)));
 }
 function dayKey(s) { const m = String(s||'').match(/(\d+)\/(\d+)\/(\d{4})/); return m ? m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0') : '0'; }
 
@@ -362,10 +388,6 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
   document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
   ['overview','lectures'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
 }));
-$('lq').addEventListener('input', e => { lq = e.target.value; renderLectures(); });
-document.querySelectorAll('[data-lf]').forEach(b => b.addEventListener('click', () => {
-  lf = b.dataset.lf; document.querySelectorAll('[data-lf]').forEach(x => x.classList.toggle('seg-on', x === b)); renderLectures();
-}));
 
 async function boot(silent) {
   if (!silent) {
@@ -379,6 +401,7 @@ async function boot(silent) {
   render();
   const P = new URLSearchParams(location.search);
   const tb = P.get('tab'); if (tb) { const b = document.querySelector('[data-tab="' + tb + '"]'); if (b) b.click(); }
+  const dt = P.get('det'); if (dt) openLecDetail(dt);
   const op = P.get('open'); if (op) openList(op, P.get('lec') || null);
 }
 boot(false);
