@@ -399,13 +399,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click',
   ['overview','lectures'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
 }));
 
-async function boot(silent) {
-  if (!silent) {
-    try { const live = await loadLive(); if (live) { DATA = live; LIVE = true; } } catch (e) {}
-  } else {
-    const live = await loadLive(); if (live) { DATA = live; LIVE = true; }
-  }
-  if (!DATA) { DATA = SNAPSHOT; LIVE = false; }
+function paint() {
   const _st = fmtStamp((DATA && DATA.generatedAt) || '');
   if (_st) showBanner(_st);
   render();
@@ -413,7 +407,16 @@ async function boot(silent) {
   const tb = P.get('tab'); if (tb) { const b = document.querySelector('[data-tab="' + tb + '"]'); if (b) b.click(); }
   const op = P.get('open'); if (op) openList(op, P.get('lec') || null);
 }
-boot(false);
+
+async function boot() {
+  DATA = SNAPSHOT; LIVE = false;
+  paint();
+  try {
+    const live = await Promise.race([loadLive(), new Promise(res => setTimeout(() => res(null), 6000))]);
+    if (live) { DATA = live; LIVE = true; paint(); }
+  } catch (e) {}
+}
+boot();
 </script>
 </body>
 </html>
