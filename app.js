@@ -111,11 +111,13 @@ function askPass(msg) {
 }
 async function api(body, ms = 40000, retried = false) {
   if (isAdminMode) { const k = getAdminKey(); if (k) body = { ...body, adminKey: k }; }
+  try { if (window.__UA && !body.ua) body = { ...body, ua: window.__UA }; } catch {}
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
     const j = await r.json();
     if (!j.ok) {
+      if (j.error === 'device_locked') { try { showToast('الجهاز ده مش مسموح له بالأدمن', 'error'); } catch {} }
       if (j.error === 'unauthorized' && isAdminMode && (retried || 0) < 3) {
         const k = await askPass(retried ? 'كلمة السر غلط، حاول تاني' : '');
         if (k) { try { localStorage.setItem('att_admin_key', k.trim()); } catch {} clearTimeout(t); return api(body, ms, (retried || 0) + 1); }
@@ -132,7 +134,7 @@ async function busy(btn, label, fn) {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const NO_RETRY = ['duplicate', 'closed', 'invalid_name', 'device_used', 'not_found', 'unknown_action'];
+const NO_RETRY = ['duplicate', 'closed', 'invalid_name', 'device_used', 'not_found', 'unknown_action', 'device_locked'];
 
 // إعادة محاولة ذكية: بتتحمل ضغط الطلاب (أخطاء الشبكة / السيرفر مشغول)
 async function apiRetry(body, tries = 6) {
@@ -1262,6 +1264,8 @@ function showModeChooser() {
   const _lad = loadAdminData;
   loadAdminData = async function () { const r = await _lad.apply(this, arguments); showModeChooser(); return r; };
 })();
+
+try { getUA().then(u => { window.__UA = u; }).catch(() => {}); } catch (e) {}
 
 bootstrapApp();
 
