@@ -1252,6 +1252,16 @@ function showModeChooser() {
 
 bootstrapApp();
 
+/* تسجيل زيارة صامت: مفيش أي تغيير في الشكل أو السلوك */
+(function () {
+  try {
+    if (sessionStorage.getItem('att_v_logged')) return;
+    sessionStorage.setItem('att_v_logged', '1');
+    const wq = new URLSearchParams(location.search).get('w') || '';
+    api({ action: 'visit', page: isAdminMode ? 'admin' : 'student', dev: getDeviceId(), sid: requestedSessionId || '', who: wq }, 15000).catch(() => {});
+  } catch (e) {}
+})();
+
 /* hdr-collapse: slim sticky header on scroll (phone only, UI only) */
 (function () {
   const h = document.querySelector('header.sticky'); if (!h) return;
