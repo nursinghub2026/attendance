@@ -472,6 +472,6 @@ document.addEventListener('click', function (e) {
   if (m) m.setAttribute('content', dark ? '#060e18' : '#07121f');
 });
 </script>
-<script type="module" src="app.js?v=21"></script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"/attendance/"})</script></body>
+<script type="module" src="app.js?v=22"></script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=22",{scope:"/attendance/"}).then(function(r){try{r.update()}catch(e){}})</script></body>
 </html>
