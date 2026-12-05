@@ -408,13 +408,10 @@ function paint() {
   const op = P.get('open'); if (op) openList(op, P.get('lec') || null);
 }
 
-async function boot() {
+function boot() {
+  /* الصفحة دي بتقرأ من لقطة محفوظة — مش بتنادي الباك إند خالص، عشان تفتح فورًا ومتسيبش أي أثر في سجل الزيارات */
   DATA = SNAPSHOT; LIVE = false;
   paint();
-  try {
-    const live = await Promise.race([loadLive(), new Promise(res => setTimeout(() => res(null), 6000))]);
-    if (live) { DATA = live; LIVE = true; paint(); }
-  } catch (e) {}
 }
 boot();
 </script>
