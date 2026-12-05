@@ -111,7 +111,7 @@ function askPass(msg) {
 }
 async function api(body, ms = 40000, retried = false) {
   if (isAdminMode) { const k = getAdminKey(); if (k) body = { ...body, adminKey: k }; }
-  try { if (window.__UA && !body.ua) body = { ...body, ua: window.__UA }; } catch {}
+  try { if (!window.__UA && window.__UA_P) await window.__UA_P; if (window.__UA && !body.ua) body = { ...body, ua: window.__UA }; } catch {}
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal });
@@ -1265,7 +1265,7 @@ function showModeChooser() {
   loadAdminData = async function () { const r = await _lad.apply(this, arguments); showModeChooser(); return r; };
 })();
 
-try { getUA().then(u => { window.__UA = u; }).catch(() => {}); } catch (e) {}
+try { window.__UA_P = getUA().then(u => { window.__UA = u; }).catch(() => {}); } catch (e) {}
 
 bootstrapApp();
 
