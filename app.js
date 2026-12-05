@@ -589,11 +589,11 @@ function renderRoster() {
 document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { adminFilter = b.dataset.filter; renderRoster(); }));
 
 async function loadAdminData() {
-  let j = await api({ action: 'adminList', sid: selectedAdminSessionId || '' });
+  let j = await api({ action: 'adminList', sid: selectedAdminSessionId || '', deviceId: getDeviceId() });
   if (!selectedAdminSessionId || !j.sessions.some(x => x.id === selectedAdminSessionId)) {
     const newest = [...j.sessions].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))[0];
     selectedAdminSessionId = newest ? newest.id : null;
-    if (selectedAdminSessionId) j = await api({ action: 'adminList', sid: selectedAdminSessionId });
+    if (selectedAdminSessionId) j = await api({ action: 'adminList', sid: selectedAdminSessionId, deviceId: getDeviceId() });
   }
   if (!rosterList.length) { try { rosterList = (await api({ action: 'roster', sid: selectedAdminSessionId || '' })).names || []; } catch {} }
   sessionsList = j.sessions.map(cleanSession); counts = j.counts || {}; records = j.records;
@@ -619,7 +619,7 @@ async function pgSync() {
     while (q.length) {
       const sid = q.shift(); if (PGX.busy.has(sid)) continue;
       PGX.busy.add(sid);
-      try { const r = (await api({ action: 'adminList', sid })).records || []; pgPut(sid, r); PGX.failed.delete(sid); }
+      try { const r = (await api({ action: 'adminList', sid, deviceId: getDeviceId() })).records || []; pgPut(sid, r); PGX.failed.delete(sid); }
       catch { PGX.failed.add(sid); }
       PGX.busy.delete(sid); pgNotify();
     }
