@@ -80,7 +80,7 @@ body{font-family:'Cairo',sans-serif;background:#f4f1ea;color:#0b1b2e;-webkit-tap
 
 <main class="max-w-3xl mx-auto px-4 -mt-5 pb-16 space-y-4">
 
-  <div id="banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold p-3 leading-6"></div>
+  <div id="banner" class="hidden rounded-2xl bg-white border border-slate-100 shadow-sm text-slate-500 text-[11px] font-bold p-3 leading-6 text-center"></div>
 
   <nav class="flex gap-2 bg-white rounded-2xl p-1.5 shadow-sm border border-slate-100">
     <button class="tab on" data-tab="overview">نظرة عامة</button>
@@ -378,6 +378,18 @@ function dayKey(s) { const m = String(s||'').match(/(\d+)\/(\d+)\/(\d{4})/); ret
 
 /* ---------- تشغيل ---------- */
 function showBanner(txt) { const b = $('banner'); b.innerHTML = txt; b.classList.remove('hidden'); }
+function fmtStamp(iso) {
+  try {
+    if (!iso) return '';
+    const s2 = /(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : iso + 'Z';
+    const d = new Date(s2); if (isNaN(d.getTime())) return '';
+    const f = new Intl.DateTimeFormat('en-GB', { timeZone:'Africa/Cairo', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', hour12:true });
+    const p = {}; f.formatToParts(d).forEach(x => { p[x.type] = x.value; });
+    const hh = parseInt(p.hour, 10);
+    const ap = /^a/i.test(String(p.dayPeriod || '')) ? 'ص' : 'م';
+    return 'آخر تحديث: ' + parseInt(p.day, 10) + '/' + parseInt(p.month, 10) + ' · ' + hh + ':' + p.minute + ap;
+  } catch (e) { return ''; }
+}
 
 $('sh-close').addEventListener('click', () => $('sheet').classList.add('hidden'));
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').classList.add('hidden'); });
@@ -394,8 +406,8 @@ async function boot(silent) {
     const live = await loadLive(); if (live) { DATA = live; LIVE = true; }
   }
   if (!DATA) { DATA = SNAPSHOT; LIVE = false; }
-  if (!LIVE) showBanner('دي <b>نسخة معاينة</b> ببيانات حقيقية من سجلات النهاردة، عشان تشوف الشكل بس. النسخة اللايف محتاجة تفعيل أكشن قراءة للزيارات في الباك إند.');
-  else if (!liveVisits) showBanner('أرقام الزيارات (فتحوا اللينك / دخلوا وماسجلوش) مش ظاهرة لأنها محتاجة أكشن قراءة جديد في الباك إند. باقي الأرقام لايف.');
+  const _st = fmtStamp((DATA && DATA.generatedAt) || '');
+  if (_st) showBanner(_st);
   render();
   const P = new URLSearchParams(location.search);
   const tb = P.get('tab'); if (tb) { const b = document.querySelector('[data-tab="' + tb + '"]'); if (b) b.click(); }
