@@ -178,7 +178,7 @@ async function submitWithRetry(body) {
   }
 }
 
-function baseUrl() { const u = new URL(location.href); u.search = ''; u.hash = ''; return u.toString(); }
+function baseUrl() { const u = new URL(location.href); u.search = ''; u.hash = ''; u.pathname = u.pathname.replace(/[^\/]*$/, ''); return u.toString(); }
 function studentUrl(id) { const u = new URL(baseUrl()); u.searchParams.set('sid', id); return u.toString(); }
 
 const lockKey = sid => `att_locked_${appId}_${sid}`;
