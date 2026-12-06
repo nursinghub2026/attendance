@@ -333,13 +333,11 @@ function lecDevices(s) {
   return out;
 }
 function lecDeviceRow(o, i, s) {
-  const dm = dmOf(s.date);
   const list = o.named.map((x, k) => {
-    const mine = x.s === s.name && x.d === dm;
     return `<div class="flex items-start gap-2 py-1 ${k === 0 ? '' : 'border-t border-amber-200/70'}">
       <span class="w-4 shrink-0 text-[10px] font-extrabold ${k === 0 ? 'text-gold-600' : 'text-slate-400'}">${k + 1}</span>
-      <span class="flex-1 min-w-0 text-[12px] leading-5 ${mine ? 'font-extrabold text-ink-900' : 'text-slate-600'}">${esc(x.n)}${k === 0 ? ' <span class="text-[10px] text-gold-600">· أول اسم سجله الجهاز</span>' : ''}${mine ? ' <span class="px-1.5 py-0.5 rounded-md bg-ink-900 text-gold-200 text-[9px] font-extrabold">المحاضرة دي</span>' : ''}
-        <span class="block text-[10px] font-bold text-slate-400">${mine ? 'هنا · ' + esc(x.t || '') : esc(x.s) + ' · ' + esc(x.d || '') + ' · ' + esc(x.t || '')}</span></span></div>`;
+      <span class="flex-1 min-w-0 text-[12px] leading-5 text-slate-600">${esc(x.n)}${k === 0 ? ' <span class="text-[10px] text-gold-600">· أول اسم سجله الجهاز</span>' : ''}
+        <span class="block text-[10px] font-bold text-slate-400">${esc(x.s)} · ${esc(x.d || '')} · ${esc(x.t || '')}</span></span></div>`;
   }).join('');
   return `<div class="rounded-2xl border border-amber-300 bg-amber-50 p-3">
     <div class="flex items-center justify-between gap-2">
