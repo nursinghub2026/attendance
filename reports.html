@@ -102,10 +102,13 @@ body{font-family:'Cairo',sans-serif;background:#f4f1ea;color:#0b1b2e;-webkit-tap
 
   <!-- المحاضرات -->
   <section id="tab-lectures" class="space-y-4 hidden">
-    <div class="card p-3">
-      <label for="lday" class="block text-[11px] font-extrabold text-slate-500 mb-1.5">اختار اليوم</label>
-      <select id="lday" class="inp"></select>
-      <div id="lday-meta" class="text-[10px] font-bold text-slate-400 mt-2"></div>
+    <div class="card p-0 overflow-hidden" id="lday-card">
+      <button type="button" id="lday-btn" class="w-full flex items-center gap-3 p-3 text-start">
+        <span class="w-11 h-11 rounded-xl bg-ink-900 text-gold-300 flex items-center justify-center shrink-0"><svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+        <span class="min-w-0 flex-1"><span id="lday-label" class="block font-display text-base font-bold text-ink-900 leading-6"></span><span id="lday-meta" class="block text-[10px] font-bold text-slate-500"></span></span>
+        <span id="lday-tg" class="text-[11px] font-extrabold text-gold-600 shrink-0">تغيير اليوم ▾</span>
+      </button>
+      <div id="lday-list" class="hidden border-t border-slate-100 max-h-72 overflow-y-auto"></div>
     </div>
     <div id="lectures" class="space-y-3"></div>
   </section>
@@ -389,24 +392,35 @@ function lecDays() {
   return out;
 }
 
+let lecDay = '', lecDayOpen = false;
 function renderLectures() {
   const days = lecDays();
-  const sel = $('lday');
-  const want = P.get('day') || sel.dataset.pick || sel.value || (days[0] && days[0].key) || '';
-  sel.innerHTML = days.map(d => `<option value="${esc(d.key)}">${esc(d.label)}</option>`).join('');
-  if (want && days.some(d => d.key === want)) sel.value = want;
-  if (!sel.dataset.wired) {
-    sel.dataset.wired = '1';
-    sel.addEventListener('change', () => { sel.dataset.pick = sel.value; renderLecCards(); });
+  const want = P.get('day') || lecDay || (days[0] && days[0].key) || '';
+  lecDay = days.some(d => d.key === want) ? want : ((days[0] && days[0].key) || '');
+  if (!$('lday-btn').dataset.wired) {
+    $('lday-btn').dataset.wired = '1';
+    $('lday-btn').addEventListener('click', () => { lecDayOpen = !lecDayOpen; renderDayList(); });
+    document.addEventListener('click', e => { if (lecDayOpen && !$('lday-card').contains(e.target)) { lecDayOpen = false; renderDayList(); } });
   }
+  renderDayList();
   renderLecCards();
+}
+function renderDayList() {
+  const days = lecDays();
+  const cnt = k => (DATA.sessions || []).filter(s => (s.day || dayKey(s.date)) === k).length;
+  const cur = days.find(d => d.key === lecDay);
+  $('lday-label').textContent = cur ? cur.label : 'مفيش أيام';
+  $('lday-tg').textContent = lecDayOpen ? 'إغلاق ▴' : 'تغيير اليوم ▾';
+  const box = $('lday-list');
+  box.classList.toggle('hidden', !lecDayOpen);
+  box.innerHTML = days.map(d => `<button type="button" data-day="${esc(d.key)}" class="w-full flex items-center gap-3 px-4 py-3 text-start border-b border-slate-100 last:border-0 ${d.key === lecDay ? 'bg-gold-200/30' : 'bg-white'}"><span class="w-5 text-gold-600 font-extrabold">${d.key === lecDay ? '✓' : ''}</span><span class="min-w-0 flex-1"><span class="block font-display text-sm font-bold text-ink-900">${esc(d.label)}</span><span class="block text-[10px] font-bold text-slate-500">${n(cnt(d.key))} محاضرة</span></span></button>`).join('');
+  box.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { lecDay = b.dataset.day; lecDayOpen = false; renderDayList(); renderLecCards(); }));
 }
 
 function renderLecCards() {
-  const sel = $('lday');
-  const key = sel.dataset.pick || sel.value;
+  const key = lecDay;
   const list = (DATA.sessions || []).filter(s => (s.day || dayKey(s.date)) === key);
-  $('lday-meta').textContent = list.length ? n(list.length) + ' محاضرة · اضغط على المحاضرة تشوف تفاصيلها' : '';
+  $('lday-meta').textContent = list.length ? n(list.length) + ' محاضرة · اضغط على المحاضرة تشوف تفاصيلها' : 'مفيش محاضرات';
   $('lectures').innerHTML = list.length ? list.map(lecCard).join('')
     : '<div class="card p-10 text-center text-slate-400 font-bold">مفيش محاضرات في اليوم ده</div>';
   $('lectures').querySelectorAll('[data-open-lec]').forEach(b => b.addEventListener('click', () => openLecDetail(b.dataset.openLec)));
