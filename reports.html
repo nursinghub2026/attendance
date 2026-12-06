@@ -368,7 +368,7 @@ function openList(kind, sid) {
   if (kind === 'D' && sid) {
     const s0 = (DATA.sessions || []).find(x => x.id === sid);
     const devs = s0 ? lecDevices(s0) : [];
-    openSheet('أجهزة سجلت أكتر من اسم', (s0 ? s0.name + ' · ' + s0.date + ' · ' : '') + n(devs.length) + ' جهاز · مرتبين الأقدم الأول',
+    openSheet('أجهزة سجلت هنا وليها أسماء تانية', (s0 ? s0.name + ' · ' + s0.date + ' · ' : '') + n(devs.length) + ' جهاز · مرتبين بالأقدم · الأول سجل في المحاضرة دي الأول',
       devs.length ? '<div class="space-y-2">' + devs.map((o, i) => lecDeviceRow(o, i, s0)).join('') + '</div>'
         : '<div class="py-10 text-center text-slate-400 font-bold text-sm">مفيش جهاز سجل في المحاضرة دي وله أسماء تانية</div>');
     return;
@@ -415,8 +415,8 @@ function openLecDetail(sid) {
     return `<button data-l2="${k}" data-l2sid="${esc(s.id)}" class="w-full flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white active:bg-gold-200/30 text-right">
       <span class="w-9 h-9 shrink-0 rounded-xl bg-ink-900 text-gold-300 flex items-center justify-center text-sm font-extrabold">${k === 'A' ? '✕' : k === 'B' ? '✓' : k === 'C' ? '⏱' : '⚠'}</span>
       <span class="min-w-0 flex-1">
-        <span class="block text-sm font-extrabold text-ink-900 leading-5">${esc(LIST_META[k][0])}</span>
-        <span class="block text-[10px] font-bold text-slate-500">${esc(k === 'D' ? 'جهاز سجل هنا وليه أسماء تانية في محاضرات تانية' : LIST_META[k][1])}</span>
+        <span class="block text-sm font-extrabold text-ink-900 leading-5">${esc(k === 'D' ? 'أجهزة سجلت هنا وليها أسماء تانية' : LIST_META[k][0])}</span>
+        <span class="block text-[10px] font-bold text-slate-500">${esc(k === 'D' ? 'مرتبين بالأقدم · الأول سجل في المحاضرة دي الأول' : LIST_META[k][1])}</span>
       </span>
       <span class="text-sm font-extrabold mono text-ink-800">${n(c)}</span>
       <span class="text-slate-300 text-lg">›</span>
