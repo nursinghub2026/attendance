@@ -336,16 +336,22 @@ function lecDeviceRow(o, i, s) {
   const dm = dmOf(s.date);
   const list = o.named.map((x, k) => {
     const mine = x.s === s.name && x.d === dm;
-    return `<div class="flex items-start gap-2 py-0.5 ${mine ? 'font-extrabold text-ink-900' : 'text-slate-600'}">
+    return `<div class="flex items-start gap-2 py-1 ${k === 0 ? '' : 'border-t border-amber-200/70'}">
       <span class="w-4 shrink-0 text-[10px] font-extrabold ${k === 0 ? 'text-gold-600' : 'text-slate-400'}">${k + 1}</span>
-      <span class="flex-1 min-w-0 text-[12px] leading-5">${esc(x.n)}${k === 0 ? ' <span class="text-[10px] text-gold-600">· أول اسم</span>' : ''}${mine ? ' <span class="text-[10px] text-ink-800">· المحاضرة دي</span>' : ''}
-        <span class="block text-[10px] font-bold text-slate-400">${esc(x.s)} · ${esc(x.d || '')} · ${esc(x.t || '')}</span></span></div>`;
+      <span class="flex-1 min-w-0 text-[12px] leading-5 ${mine ? 'font-extrabold text-ink-900' : 'text-slate-600'}">${esc(x.n)}${k === 0 ? ' <span class="text-[10px] text-gold-600">· أول اسم سجله الجهاز</span>' : ''}${mine ? ' <span class="px-1.5 py-0.5 rounded-md bg-ink-900 text-gold-200 text-[9px] font-extrabold">المحاضرة دي</span>' : ''}
+        <span class="block text-[10px] font-bold text-slate-400">${mine ? 'هنا · ' + esc(x.t || '') : esc(x.s) + ' · ' + esc(x.d || '') + ' · ' + esc(x.t || '')}</span></span></div>`;
   }).join('');
   return `<div class="rounded-2xl border border-amber-300 bg-amber-50 p-3">
-    <div class="flex items-center justify-between gap-2 mb-1">
+    <div class="flex items-center justify-between gap-2">
       <div class="text-[11px] font-extrabold text-amber-800">جهاز ${n(i + 1)}${i === 0 ? ' · <span class="text-gold-600">أول جهاز سجل في المحاضرة دي</span>' : ''}</div>
       <div class="text-[10px] font-extrabold text-slate-500">${n(o.named.length)} أسماء</div>
-    </div>${list}
+    </div>
+    <div class="mt-1.5 rounded-xl bg-white/80 border border-amber-200 px-2 py-1.5">
+      <span class="block text-[9px] font-extrabold text-amber-700">في المحاضرة دي سجل باسم</span>
+      <span class="block text-[12px] font-extrabold text-ink-900 leading-5">${esc(o.here.n)}</span>
+    </div>
+    <div class="mt-2 text-[9px] font-extrabold text-slate-500">كل الأسماء على نفس الجهاز (الأقدم الأول)</div>
+    ${list}
     <div dir="ltr" class="mt-1 text-[9px] mono text-slate-400 text-left">…${esc(String(o.e.dev || '').slice(-6))}</div>
   </div>`;
 }
@@ -368,9 +374,14 @@ function openList(kind, sid) {
   if (kind === 'D' && sid) {
     const s0 = (DATA.sessions || []).find(x => x.id === sid);
     const devs = s0 ? lecDevices(s0) : [];
-    openSheet('أجهزة سجلت هنا وليها أسماء تانية', (s0 ? s0.name + ' · ' + s0.date + ' · ' : '') + n(devs.length) + ' جهاز · مرتبين بالأقدم · الأول سجل في المحاضرة دي الأول',
-      devs.length ? '<div class="space-y-2">' + devs.map((o, i) => lecDeviceRow(o, i, s0)).join('') + '</div>'
-        : '<div class="py-10 text-center text-slate-400 font-bold text-sm">مفيش جهاز سجل في المحاضرة دي وله أسماء تانية</div>');
+    const banner = s0 ? `<div class="rounded-2xl bg-ink-900 p-3 mb-2">
+        <div class="text-[9px] font-extrabold text-gold-400">المحاضرة</div>
+        <div class="font-display text-base font-bold text-white leading-6">${esc(s0.name)}</div>
+        <div class="text-[10px] font-bold text-gold-200/80">${esc(s0.date)}${s0.doctor ? ' · ' + esc(s0.doctor) : ''} · ${n(devs.length)} جهاز فيه أكتر من اسم</div>
+      </div>` : '';
+    openSheet('أجهزة سجلت هنا وليها أسماء تانية', 'كل محاضرة لوحدها · مرتبين بالأقدم · الأول سجل في المحاضرة دي الأول',
+      banner + (devs.length ? '<div class="space-y-2">' + devs.map((o, i) => lecDeviceRow(o, i, s0)).join('') + '</div>'
+        : '<div class="py-10 text-center text-slate-400 font-bold text-sm">مفيش جهاز سجل في المحاضرة دي وله أسماء تانية</div>'));
     return;
   }
   const rows = listRows(kind, sid);
