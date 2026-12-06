@@ -314,6 +314,42 @@ function openSheet(title, sub, html) {
   $('sheet').classList.remove('hidden');
 }
 
+
+/* ---- أجهزة المحاضرة: أجهزة سجلت في المحاضرة دي وليها أسماء تانية، مرتبة الأقدم الأول ---- */
+function stampKey(x) {
+  const m = String(x.d || '').match(/(\d+)\/(\d+)/); const t = String(x.t || '').match(/(\d+):(\d+)\s*([صم])/);
+  let h = t ? (+t[1] % 12) + (t[3] === 'م' ? 12 : 0) : 0;
+  return (m ? (+m[2]) * 100000 + (+m[1]) * 1000 : 0) + h * 60 + (t ? +t[2] : 0) / 100;
+}
+function dmOf(date) { const m = String(date || '').match(/(\d+)\/(\d+)\/\d{4}/); return m ? m[1] + '/' + m[2] : ''; }
+function lecDevices(s) {
+  const dm = dmOf(s.date), out = [];
+  (DATA.devices || []).forEach(e => {
+    const named = (e.named || []).slice().sort((a, b) => stampKey(a) - stampKey(b));
+    const here = named.find(x => x.s === s.name && x.d === dm);
+    if (here && named.length > 1) out.push({ e, named, here });
+  });
+  out.sort((a, b) => stampKey(a.here) - stampKey(b.here));
+  return out;
+}
+function lecDeviceRow(o, i, s) {
+  const dm = dmOf(s.date);
+  const list = o.named.map((x, k) => {
+    const mine = x.s === s.name && x.d === dm;
+    return `<div class="flex items-start gap-2 py-0.5 ${mine ? 'font-extrabold text-ink-900' : 'text-slate-600'}">
+      <span class="w-4 shrink-0 text-[10px] font-extrabold ${k === 0 ? 'text-gold-600' : 'text-slate-400'}">${k + 1}</span>
+      <span class="flex-1 min-w-0 text-[12px] leading-5">${esc(x.n)}${k === 0 ? ' <span class="text-[10px] text-gold-600">· أول اسم</span>' : ''}${mine ? ' <span class="text-[10px] text-ink-800">· المحاضرة دي</span>' : ''}
+        <span class="block text-[10px] font-bold text-slate-400">${esc(x.s)} · ${esc(x.d || '')} · ${esc(x.t || '')}</span></span></div>`;
+  }).join('');
+  return `<div class="rounded-2xl border border-amber-300 bg-amber-50 p-3">
+    <div class="flex items-center justify-between gap-2 mb-1">
+      <div class="text-[11px] font-extrabold text-amber-800">جهاز ${n(i + 1)}${i === 0 ? ' · <span class="text-gold-600">أول جهاز سجل في المحاضرة دي</span>' : ''}</div>
+      <div class="text-[10px] font-extrabold text-slate-500">${n(o.named.length)} أسماء</div>
+    </div>${list}
+    <div dir="ltr" class="mt-1 text-[9px] mono text-slate-400 text-left">…${esc(String(o.e.dev || '').slice(-6))}</div>
+  </div>`;
+}
+
 function openList(kind, sid) {
   const meta = LIST_META[kind] || ['قايمة', ''];
   if (kind === 'D' && !sid) {
@@ -329,6 +365,14 @@ function openList(kind, sid) {
     openSheet(meta[0], 'كل محاضرة لوحدها · ' + n(total) + ' مجموعة', html || '<div class="py-10 text-center text-slate-400 font-bold text-sm">مفيش حالات</div>');
     return;
   }
+  if (kind === 'D' && sid) {
+    const s0 = (DATA.sessions || []).find(x => x.id === sid);
+    const devs = s0 ? lecDevices(s0) : [];
+    openSheet('أجهزة سجلت أكتر من اسم', (s0 ? s0.name + ' · ' + s0.date + ' · ' : '') + n(devs.length) + ' جهاز · مرتبين الأقدم الأول',
+      devs.length ? '<div class="space-y-2">' + devs.map((o, i) => lecDeviceRow(o, i, s0)).join('') + '</div>'
+        : '<div class="py-10 text-center text-slate-400 font-bold text-sm">مفيش جهاز سجل في المحاضرة دي وله أسماء تانية</div>');
+    return;
+  }
   const rows = listRows(kind, sid);
   const s = sid ? (DATA.sessions || []).find(x => x.id === sid) : null;
   const where = s ? s.name + ' · ' + s.date : (kind === 'E' ? 'كل المحاضرات' : 'النهاردة (كل المحاضرات)');
@@ -339,7 +383,7 @@ function openList(kind, sid) {
 
 function lecCard(s) {
   const badge = s.open ? '<span class="badge b-open">مفتوح</span>' : '<span class="badge b-closed">مقفول</span>';
-  const cnt = (k) => n((s['list' + k] || []).length);
+  const cnt = (k) => n(k === 'D' ? lecDevices(s).length : (s['list' + k] || []).length);
   return `<button data-open-lec="${esc(s.id)}" class="card p-4 w-full text-right active:scale-[.99] transition">
     <div class="flex items-start justify-between gap-2">
       <div class="min-w-0">
@@ -367,12 +411,12 @@ function openLecDetail(sid) {
   const s = (DATA.sessions || []).find(x => x.id === sid);
   if (!s) return;
   const rows = ['A', 'B', 'C', 'D'].map(k => {
-    const c = (s['list' + k] || []).length;
+    const c = k === 'D' ? lecDevices(s).length : (s['list' + k] || []).length;
     return `<button data-l2="${k}" data-l2sid="${esc(s.id)}" class="w-full flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white active:bg-gold-200/30 text-right">
       <span class="w-9 h-9 shrink-0 rounded-xl bg-ink-900 text-gold-300 flex items-center justify-center text-sm font-extrabold">${k === 'A' ? '✕' : k === 'B' ? '✓' : k === 'C' ? '⏱' : '⚠'}</span>
       <span class="min-w-0 flex-1">
         <span class="block text-sm font-extrabold text-ink-900 leading-5">${esc(LIST_META[k][0])}</span>
-        <span class="block text-[10px] font-bold text-slate-500">${esc(LIST_META[k][1])}</span>
+        <span class="block text-[10px] font-bold text-slate-500">${esc(k === 'D' ? 'جهاز سجل هنا وليه أسماء تانية في محاضرات تانية' : LIST_META[k][1])}</span>
       </span>
       <span class="text-sm font-extrabold mono text-ink-800">${n(c)}</span>
       <span class="text-slate-300 text-lg">›</span>
