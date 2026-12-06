@@ -346,11 +346,7 @@ function lecDeviceRow(o, i, s) {
       <div class="text-[11px] font-extrabold text-amber-800">جهاز ${n(i + 1)}${i === 0 ? ' · <span class="text-gold-600">أول جهاز سجل في المحاضرة دي</span>' : ''}</div>
       <div class="text-[10px] font-extrabold text-slate-500">${n(o.named.length)} أسماء</div>
     </div>
-    <div class="mt-1.5 rounded-xl bg-white/80 border border-amber-200 px-2 py-1.5">
-      <span class="block text-[9px] font-extrabold text-amber-700">في المحاضرة دي سجل باسم</span>
-      <span class="block text-[12px] font-extrabold text-ink-900 leading-5">${esc(o.here.n)}</span>
-    </div>
-    <div class="mt-2 text-[9px] font-extrabold text-slate-500">كل الأسماء على نفس الجهاز (الأقدم الأول)</div>
+    <div class="mt-1.5 text-[9px] font-extrabold text-slate-500">كل الأسماء على نفس الجهاز (الأقدم الأول)</div>
     ${list}
     <div dir="ltr" class="mt-1 text-[9px] mono text-slate-400 text-left">…${esc(String(o.e.dev || '').slice(-6))}</div>
   </div>`;
