@@ -531,34 +531,156 @@ function renderAdminView() {
   renderRoster();
 }
 
+let sessFilter = 'all';
+let sessDay = '';
+let sessDayOpen = false;
+const SESS_LAYOUT = (typeof window !== 'undefined' && window.SESS_LAYOUT) || 'A';
+function sessDayKey(s) {
+  const m = String((s && s.sessionDate) || '').match(/(\d+)\/(\d+)\/(\d{4})/);
+  return m ? m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0') : '';
+}
+function sessBadge(s) {
+  const expired = s.rawOpen && !s.isOpen;
+  return s.isOpen
+    ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-ink-900 text-gold-300 shrink-0"><i class="live w-1 h-1 rounded-full bg-gold-400"></i>مفتوح</span>'
+    : `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-100 text-slate-500 shrink-0">${expired ? 'انتهى' : 'مغلق'}</span>`;
+}
+function sessActions(s, small) {
+  const id = esc(s.id);
+  const b = small ? 'w-7 h-7 rounded-lg text-[10px]' : 'px-2.5 py-1.5 rounded-xl text-[11px]';
+  return `<div class="flex items-center gap-1" data-stop>
+      <button data-copy-session="${id}" class="${b} flex-1 bg-gradient-to-l from-ink-900 to-ink-700 text-white font-bold inline-flex items-center justify-center gap-1">${icon('link', 'w-3 h-3')}رابط</button>
+      <button data-qr-session="${id}" title="QR" class="${b} bg-slate-100 text-ink-800 flex items-center justify-center">${icon('qr', 'w-3.5 h-3.5')}</button>
+      <button data-edit-session="${id}" title="تعديل" class="${b} bg-slate-100 text-ink-800 flex items-center justify-center">${icon('edit', 'w-3.5 h-3.5')}</button>
+      <button data-delete-session="${id}" title="حذف" class="${b} bg-rose-50 text-rose-600 flex items-center justify-center">${icon('trash', 'w-3.5 h-3.5')}</button>
+    </div>`;
+}
+function sessGroups(list) {
+  const days = new Map();
+  list.forEach(s => { const k = sessDayKey(s) || '0000-00-00'; if (!days.has(k)) days.set(k, []); days.get(k).push(s); });
+  return [...days.keys()].sort((a, b) => b.localeCompare(a)).map(k => ({ key: k, label: (days.get(k)[0] || {}).sessionDate || 'بدون تاريخ', items: days.get(k).slice().sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)) }));
+}
+/* A: شبكة كارتين جانب بعض */
+function sessCardA(s) {
+  const sel = s.id === selectedAdminSessionId, id = esc(s.id);
+  return `<div data-select-session="${id}" class="cursor-pointer rounded-2xl p-2.5 bg-white border ${sel ? 'border-gold-500 ring-2 ring-gold-500/20' : 'border-slate-100'} shadow-sm flex flex-col gap-1.5">
+      <div class="flex items-start justify-between gap-1">
+        <div class="text-[13px] font-extrabold text-ink-900 leading-5 truncate">${esc(s.courseName)}</div>${sessBadge(s)}</div>
+      <div class="text-[10px] font-bold text-gold-600 truncate">${s.doctor ? esc(dr(s.doctor)) : '&nbsp;'}</div>
+      <div class="flex items-center justify-between text-[10px] font-bold text-slate-500">
+        <span class="truncate">${esc(s.sessionDate)}</span>
+        <span class="bg-gold-200/50 text-ink-800 px-1.5 py-0.5 rounded-md shrink-0">${counts[s.id] || 0}</span></div>
+      ${sessActions(s, true)}
+    </div>`;
+}
+/* B: تابات أيام فوق + قايمة مرتبة */
+function sessRowB(s) {
+  const sel = s.id === selectedAdminSessionId, id = esc(s.id);
+  return `<div data-select-session="${id}" class="cursor-pointer flex items-center gap-2 px-3 py-2.5 bg-white border ${sel ? 'border-gold-500 ring-2 ring-gold-500/15' : 'border-slate-100'} rounded-2xl shadow-sm">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5"><span class="text-sm font-extrabold text-ink-900 truncate">${esc(s.courseName)}</span>${sessBadge(s)}</div>
+        <div class="text-[10px] font-bold text-slate-500 truncate mt-0.5">${s.doctor ? esc(dr(s.doctor)) + ' · ' : ''}${esc(s.sessionDate)}</div>
+      </div>
+      <span class="text-[10px] font-extrabold bg-gold-200/50 text-ink-800 px-2 py-1 rounded-lg shrink-0">${counts[s.id] || 0}</span>
+      ${sessActions(s, true)}
+    </div>`;
+}
+/* C: خط زمني بالذهب */
+function sessCardC(s, isToday) {
+  const sel = s.id === selectedAdminSessionId, id = esc(s.id);
+  return `<div class="relative">
+      <span class="absolute -start-[13px] top-4 w-2 h-2 rounded-full bg-gold-500 ring-4 ring-gold-200/60"></span>
+      <div data-select-session="${id}" class="cursor-pointer rounded-2xl bg-white border-s-4 ${sel ? 'border-s-gold-500 ring-2 ring-gold-500/20' : 'border-s-gold-300'} border border-slate-100 shadow-sm p-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-display text-base font-bold text-ink-900 leading-6 truncate">${esc(s.courseName)}</div>
+            <div class="text-[10px] font-bold text-slate-500 mt-0.5 truncate">${s.doctor ? esc(dr(s.doctor)) : ''}</div>
+          </div>
+          ${sessBadge(s)}
+        </div>
+        <div class="flex items-center justify-between mt-2 text-[10px] font-bold text-slate-500">
+          <span>${esc(s.sessionDate)}</span>
+          <span class="bg-gold-200/50 text-ink-800 px-2 py-0.5 rounded-md">${counts[s.id] || 0} حاضر</span></div>
+        <div class="mt-2">${sessActions(s, false)}</div>
+      </div>
+    </div>`;
+}
 function renderSessionsGrid(sorted) {
   const grid = $('sessions-grid');
   if (!sorted.length) { grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-sm card">لا توجد محاضرات بعد. اضغط "محاضرة" للبدء.</div>'; return; }
-  grid.innerHTML = sorted.map(s => {
-    const sel = s.id === selectedAdminSessionId, id = esc(s.id);
-    const expired = s.rawOpen && !s.isOpen;
-    const badge = s.isOpen
-      ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-ink-900 text-gold-300 shrink-0"><i class="live w-1.5 h-1.5 rounded-full bg-gold-400"></i>مفتوح</span>'
-      : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-500 shrink-0">${expired ? 'انتهى الوقت' : 'مغلق'}</span>`;
-    const until = s.isOpen && s.closeAtMs ? `<div class="flex items-center gap-1.5 text-[11px] font-bold text-gold-600 mt-2">${icon('hourglass', 'w-3.5 h-3.5')}يقفل ${fmtHM(s.closeAtMs)}</div>` : '';
-    const doc = s.doctor ? `<div class="flex items-center gap-1.5 text-xs font-extrabold text-gold-600 mb-2">${icon('user', 'w-3.5 h-3.5')}${esc(dr(s.doctor))}</div>` : '';
-    return `<div data-select-session="${id}" class="cursor-pointer rounded-3xl p-4 border-2 flex flex-col gap-3 bg-white transition shadow-sm ${sel ? 'border-gold-500 shadow-xl ring-4 ring-gold-500/15' : 'border-transparent hover:border-gold-300'}">
-      <div>
-        <div class="flex items-start justify-between gap-2 mb-1.5"><h3 class="font-display font-bold text-xl text-ink-900 leading-7">${esc(s.courseName)}</h3>${badge}</div>
-        ${doc}
-        <div class="flex items-center justify-between gap-2 text-xs text-slate-500 font-semibold">
-          <span class="flex items-center gap-1.5">${icon('cal', 'w-3.5 h-3.5')}${esc(s.sessionDate)}</span>
-          <span class="font-extrabold bg-gold-200/40 text-ink-800 px-2.5 py-1 rounded-lg shrink-0">${counts[s.id] || 0} حاضر</span>
-        </div>${until}
-      </div>
-      <div class="pt-3 border-t border-slate-100 flex gap-1.5" data-stop>
-        <button data-copy-session="${id}" class="flex-1 py-2.5 rounded-xl bg-gradient-to-l from-ink-900 to-ink-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5">${icon('link', 'w-3.5 h-3.5')}رابط الطلاب</button>
-        <button data-qr-session="${id}" title="QR" class="w-10 rounded-xl bg-slate-100 hover:bg-gold-200/50 text-ink-800 flex items-center justify-center">${icon('qr')}</button>
-        <button data-edit-session="${id}" title="تعديل" class="w-10 rounded-xl bg-slate-100 hover:bg-gold-200/50 text-ink-800 flex items-center justify-center">${icon('edit')}</button>
-        <button data-delete-session="${id}" title="حذف" class="w-10 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center">${icon('trash')}</button>
-      </div></div>`;
-  }).join('');
+  const chips = [['all', 'الكل'], ['open', 'مفتوح'], ['closed', 'مقفول']].map(([k, l]) =>
+    `<button data-sf="${k}" class="px-3 py-1 rounded-xl text-[11px] font-extrabold border transition ${sessFilter === k ? 'bg-ink-900 text-gold-300 border-ink-900' : 'bg-white text-ink-800 border-slate-200 hover:border-gold-400'}">${l}</button>`).join('');
+  const list = sorted.filter(s => sessFilter === 'all' || (sessFilter === 'open' ? s.isOpen : !s.isOpen));
+  const groups = sessGroups(list);
+  let html = `<div class="col-span-full flex items-center gap-2 flex-wrap">${chips}<span class="text-[11px] font-bold text-slate-500 ms-auto">${list.length} محاضرة</span></div>`;
+  if (!list.length) html += '<div class="col-span-full text-center py-10 text-slate-400 text-sm card">مفيش محاضرات في الفلتر ده.</div>';
 
+  if (SESS_LAYOUT === 'A') {
+    groups.forEach(g => {
+      html += `<div class="col-span-full flex items-center gap-2 mt-1">
+          <span class="text-[11px] font-extrabold text-ink-900">${esc(g.label)}</span>
+          <span class="flex-1 h-px bg-slate-200"></span></div>
+        <div class="col-span-full grid grid-cols-2 gap-2">${g.items.map(sessCardA).join('')}</div>`;
+    });
+  } else if (SESS_LAYOUT === 'B') {
+    const keys = groups.map(g => g.key);
+    if (!sessDay || !keys.includes(sessDay)) sessDay = keys[0] || '';
+    html += `<div class="col-span-full flex gap-1.5 overflow-x-auto pb-1">${groups.map(g => {
+      const on = g.key === sessDay;
+      return `<button data-day="${esc(g.key)}" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${on ? 'bg-ink-900 text-gold-300 border-ink-900' : 'bg-white text-ink-800 border-slate-200'}">${esc(g.label)}<span class="opacity-60"> · ${g.items.length}</span></button>`;
+    }).join('')}</div>`;
+    const cur = groups.find(g => g.key === sessDay);
+    html += `<div class="col-span-full space-y-2">${(cur ? cur.items : []).map(sessRowB).join('')}</div>`;
+  } else if (SESS_LAYOUT === 'F') {
+    const keys = groups.map(g => g.key);
+    if (!sessDay || !keys.includes(sessDay)) sessDay = keys[0] || '';
+    const cur = groups.find(g => g.key === sessDay) || groups[0];
+    const openN = cur ? cur.items.filter(x => x.isOpen).length : 0;
+    html += `<div class="col-span-full">
+      <button data-daytoggle class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl bg-white border-2 ${sessDayOpen ? 'border-gold-500' : 'border-slate-200'} shadow-sm active:scale-[.995]">
+        <span class="w-9 h-9 shrink-0 rounded-xl bg-ink-900 text-gold-300 flex items-center justify-center">${icon('cal', 'w-4 h-4')}</span>
+        <span class="min-w-0 flex-1 text-right">
+          <span class="block text-sm font-extrabold text-ink-900 truncate">${esc(cur ? cur.label : 'اختار اليوم')}</span>
+          <span class="block text-[10px] font-bold text-slate-500">${cur ? cur.items.length + ' محاضرة' + (openN ? ' · ' + openN + ' مفتوحة' : '') : ''}</span>
+        </span>
+        <span class="text-[11px] font-extrabold text-gold-600 shrink-0">${sessDayOpen ? 'إغلاق' : 'تغيير اليوم'}</span>
+        <span class="inline-block shrink-0 text-ink-800 text-[11px] transition-transform ${sessDayOpen ? 'rotate-180' : ''}">▾</span>
+      </button>
+      ${sessDayOpen ? `<div class="mt-2 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden divide-y divide-slate-100">
+        ${groups.map(g => {
+          const on = g.key === sessDay, op = g.items.filter(x => x.isOpen).length;
+          return `<button data-day="${esc(g.key)}" class="w-full flex items-center gap-2 px-3.5 py-2.5 text-right transition ${on ? 'bg-gold-200/30' : 'hover:bg-slate-50'}">
+            <span class="flex-1 min-w-0">
+              <span class="block text-sm font-extrabold text-ink-900 truncate">${esc(g.label)}</span>
+              <span class="block text-[10px] font-bold text-slate-500">${g.items.length} محاضرة${op ? ' · ' + op + ' مفتوحة' : ''}</span>
+            </span>
+            ${on ? '<span class="text-gold-600 font-extrabold text-sm shrink-0">✓</span>' : ''}
+          </button>`;
+        }).join('')}
+      </div>` : ''}
+    </div>`;
+    html += `<div class="col-span-full grid grid-cols-2 gap-2">${(cur ? cur.items : []).map(sessCardA).join('')}</div>`;
+  } else {
+    html += `<div class="col-span-full ps-3 space-y-3 mt-1">${groups.map(g => `
+        <div class="flex items-center gap-2 -ms-3">
+          <span class="text-[11px] font-extrabold text-ink-900">${esc(g.label)}</span>
+          <span class="text-[10px] font-bold text-slate-400">${g.items.length}</span>
+          <span class="flex-1 h-px bg-slate-200"></span></div>` + g.items.map(s => sessCardC(s, g.key === sessDayKey({ sessionDate: (new Date()).toLocaleDateString('en-GB') }))).join('')).join('')}</div>`;
+  }
+  grid.innerHTML = html;
+
+  grid.querySelectorAll('[data-daytoggle]').forEach(b => b.addEventListener('click', () => {
+    sessDayOpen = !sessDayOpen;
+    renderSessionsGrid([...sessionsList].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)));
+  }));
+  grid.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => {
+    sessDay = b.dataset.day; sessDayOpen = false;
+    renderSessionsGrid([...sessionsList].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)));
+  }));
+  grid.querySelectorAll('[data-sf]').forEach(b => b.addEventListener('click', () => {
+    sessFilter = b.dataset.sf;
+    renderSessionsGrid([...sessionsList].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0)));
+  }));
   grid.querySelectorAll('[data-stop]').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
   grid.querySelectorAll('[data-select-session]').forEach(c => c.addEventListener('click', async () => {
     selectedAdminSessionId = c.dataset.selectSession; await loadAdminData();
@@ -569,7 +691,7 @@ function renderSessionsGrid(sorted) {
   grid.querySelectorAll('[data-delete-session]').forEach(b => b.addEventListener('click', async () => {
     const id = b.dataset.deleteSession, s = findSession(id);
     if (!await confirmDialog('حذف محاضرة', `هل أنت متأكد من حذف "${s?.courseName}" وكل تسجيلات طلابها؟`)) return;
-    try { await api({ action: 'deleteSession', id, deviceId: getDeviceId() }); await loadAdminData(); showToast('تم حذف المحاضرة', 'info'); }
+    try { await api({ action: 'deleteSession', id }); await loadAdminData(); showToast('تم حذف المحاضرة', 'info'); }
     catch (err) { showToast('تعذر حذف المحاضرة', 'error'); }
   }));
 }
