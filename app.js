@@ -531,10 +531,30 @@ function renderAdminView() {
   renderRoster();
 }
 
+let adminDay = null;
+function dayKeyOf(s) {
+  const m = String((s && s.sessionDate) || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? (m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0')) : '0';
+}
 function renderSessionsGrid(sorted) {
   const grid = $('sessions-grid');
   if (!sorted.length) { grid.innerHTML = '<div class="col-span-full text-center py-12 text-slate-400 text-sm card">لا توجد محاضرات بعد. اضغط "محاضرة" للبدء.</div>'; return; }
-  grid.innerHTML = sorted.map(s => {
+  /* اختيار اليوم */
+  const days = [];
+  const seen = {};
+  sorted.forEach(s => {
+    const k = dayKeyOf(s);
+    if (!seen[k]) { seen[k] = { key: k, label: s.sessionDate, n: 0 }; days.push(seen[k]); }
+    seen[k].n++;
+  });
+  days.sort((a, b) => (a.key < b.key ? 1 : -1));
+  if (!adminDay || !seen[adminDay]) adminDay = days[0].key;
+  const picker = `<div class="col-span-full"><div class="card p-3">
+      <div class="text-[11px] font-extrabold text-slate-500 mb-2">اختار اليوم</div>
+      <div class="flex gap-2 overflow-x-auto pb-1" data-days>${days.map(d => `<button data-day="${d.key}" class="shrink-0 px-3.5 py-2 rounded-xl border-2 text-[12px] font-extrabold transition ${d.key === adminDay ? 'bg-ink-900 text-gold-300 border-ink-900' : 'bg-white text-ink-800 border-slate-200 hover:border-gold-300'}">${esc(d.label)}<span class="ms-1.5 text-[10px] ${d.key === adminDay ? 'text-gold-200/80' : 'text-slate-400'}">${d.n} محاضرة</span></button>`).join('')}</div>
+    </div></div>`;
+  const dayList = sorted.filter(s => dayKeyOf(s) === adminDay);
+  grid.innerHTML = picker + (dayList.length ? dayList.map(s => {
     const sel = s.id === selectedAdminSessionId, id = esc(s.id);
     const expired = s.rawOpen && !s.isOpen;
     const badge = s.isOpen
@@ -557,8 +577,9 @@ function renderSessionsGrid(sorted) {
         <button data-edit-session="${id}" title="تعديل" class="w-10 rounded-xl bg-slate-100 hover:bg-gold-200/50 text-ink-800 flex items-center justify-center">${icon('edit')}</button>
         <button data-delete-session="${id}" title="حذف" class="w-10 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center">${icon('trash')}</button>
       </div></div>`;
-  }).join('');
+  }).join('') : '<div class="col-span-full text-center py-10 text-slate-400 text-sm card">مفيش محاضرات في اليوم ده</div>');
 
+  grid.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { adminDay = b.dataset.day; renderSessionsGrid(sorted); }));
   grid.querySelectorAll('[data-stop]').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
   grid.querySelectorAll('[data-select-session]').forEach(c => c.addEventListener('click', async () => {
     selectedAdminSessionId = c.dataset.selectSession; await loadAdminData();
